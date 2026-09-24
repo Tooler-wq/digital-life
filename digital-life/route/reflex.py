@@ -1,0 +1,157 @@
+# -*- coding: utf-8 -*-
+"""反射弧 —— 经历凝固成规则的地方（总纲 §5.1）。
+
+    第一次撞坑 → 疼 → 记一笔        （经历：慢，要想）
+    撞十次     → 不再想，直接躲      （反射：快，不费脑）
+
+**凝固的两道门槛**（缺一不可）：
+
+    1. 这个情境下的最佳动作被**反复验证过**（样本数 ≥ solidify_at）
+    2. 它的均益是正的，并且**明显优于**同情境的其他动作（差距 ≥ margin）
+
+门槛 1 是"熟了"，门槛 2 是"没有别的路可争"。只有两者都满足，
+才配把"这一次要不要想"这件事省掉。
+
+★ 凝固之后，个体不再为这个情境做软选择 —— 这就是"快"的来源。
+
+★★ **反射没有豁免权。** 走错了就削弱，连续走错就消退（回到"要想"）：
+
+    改了 → 强化（hit_gain）
+    急疼 → 大削（acute_loss，"撞坑就缩手"，走快路径立刻改）
+    慢疼 → 小磨（chronic_loss，"一直不改会被一点点磨掉"）
+    削到线下 → 消退（extinguished）
+
+    没有消退，它会**被早期经历永久锁死** —— 这是总纲 §4.2 明写的边界。
+
+⚠️ 它不判断对错（对错要外部锚）。它只负责"熟没熟"和"还灵不灵"。
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from ledger import Experience
+
+
+@dataclass
+class Reflex:
+    state: str
+    action: str
+    strength: float
+    hits: int = 0
+    misses: int = 0
+    consecutive_misses: int = 0
+
+    @property
+    def ratio(self) -> float:
+        n = self.hits + self.misses
+        return self.hits / n if n else 0.0
+
+
+class ReflexArc:
+    def __init__(self, solidify_at: int = 8, margin: float = 1.0,
+                 start_strength: float = 2.0, hit_gain: float = 0.3,
+                 acute_loss: float = 0.6, chronic_loss: float = 0.15,
+                 break_below: float = 1.0, break_after: int = 6,
+                 cooldown: int = 30) -> None:
+        self.solidify_at = solidify_at
+        self.margin = margin
+        self.start_strength = start_strength
+        self.hit_gain = hit_gain
+        self.acute_loss = acute_loss
+        self.chronic_loss = chronic_loss
+        self.break_below = break_below
+        self.break_after = break_after      # 连续失手多少次要销账
+        self.cooldown = cooldown            # 被销账后，多少拍内不许再自动凝固
+
+        self._book: dict[str, Reflex] = {}
+        self._cooldown: dict[str, int] = {}
+        self.built = 0          # 凝固过多少条（含重凝）
+        self.extinguished = 0   # 消退过多少条
+
+    # -- 凝固（在慢路径上做：事后觉得这条路熟了）-------------------------
+    def build(self, state: str, exp: Experience) -> Reflex | None:
+        # ★ 冷却：坏过一次的东西，短期内不再自动信它。
+        #   没有这一条会“抖”——账的均值是全历史平均（转身慢），
+        #   毒化期里旧均值还撑着，于是它凝了又被推翻、推翻了又凝（实测 21 凝 21 退）。
+        #   “不可逆后果 → 谨慎”（总纲 §5）：错过一次就要重新积累信任。
+        left = self._cooldown.get(state, 0)
+        if left > 0:
+            self._cooldown[state] = left - 1
+            return self._book.get(state)
+
+        eligible: dict[str, float] = {}
+        for (s, a), st in exp.live_items():
+            if s == state and st["n"] >= self.solidify_at:
+                eligible[a] = st["net"] / st["n"]
+        if not eligible:
+            return self._book.get(state)
+
+        best_a = max(eligible, key=lambda a: eligible[a])
+        best = eligible[best_a]
+        if best <= 0.0:
+            return self._book.get(state)                # 没有正的路 → 不凝固
+
+        others = [v for a, v in eligible.items() if a != best_a]
+        if others and best - max(others) < self.margin:
+            return self._book.get(state)                # 优势不明显 → 还得多想
+
+        cur = self._book.get(state)
+        if cur is not None and cur.action == best_a:
+            return cur
+
+        ref = Reflex(state=state, action=best_a, strength=self.start_strength)
+        self._book[state] = ref
+        self.built += 1
+        return ref
+
+    # -- 快路径：O(1) 直取 -------------------------------------------------
+    def fire(self, state: str) -> Reflex | None:
+        ref = self._book.get(state)
+        if ref is not None and ref.strength >= self.break_below:
+            return ref
+        return None
+
+    # -- 结果回写：改了消退 / 没改持续 / 改错加剧 -------------------------
+    def settle(self, ref: Reflex, net: float, acute: bool) -> str:
+        if net > 0.0:
+            ref.strength += self.hit_gain
+            ref.hits += 1
+            ref.consecutive_misses = 0
+            return "reinforced"
+
+        ref.misses += 1
+        ref.consecutive_misses += 1
+        ref.strength -= (self.acute_loss if acute else self.chronic_loss)
+
+        # 销账的**两条**路，缺一不可：
+        #   ① 强度跌破底线（急疼一次削很多，几拍就到底）
+        #   ② 连续失手到阈值（慢疼一点点磨）
+        #
+        # ★ 第二条是实测补上的，原因很硬：
+        #   疼有顶（防 PTSD），疼到顶之后“增量”归零 → `acute` 永远为假，
+        #   而慢性削（0.15/拍）会被命中增益（0.3/拍）反超 ——
+        #   于是**吃不饱的个体反而推不翻一条错反射**（疼到麻木就不改）。
+        #   用“连续失手”销账，与疼曲线无关，这才守得住“没改→疼持续”。
+        if ref.strength < self.break_below or ref.consecutive_misses >= self.break_after:
+            self._book.pop(ref.state, None)
+            self._cooldown[ref.state] = self.cooldown
+            self.extinguished += 1
+            return "extinguished"
+        return "weakened"
+
+    # -- 观测 --------------------------------------------------------------
+    def items(self):
+        return self._book.items()
+
+    @property
+    def count(self) -> int:
+        return len(self._book)
+
+    def snapshot(self) -> dict:
+        return {
+            st: {"action": r.action, "strength": round(r.strength, 2),
+                 "hits": r.hits, "misses": r.misses, "ratio": round(r.ratio, 3),
+                 "streak": r.consecutive_misses}
+            for st, r in sorted(self._book.items())
+        }

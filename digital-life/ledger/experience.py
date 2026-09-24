@@ -70,6 +70,12 @@ class Experience:
         return {s: st for (s, a), st in self._live.items()
                 if a == action and s != ALWAYS and st["n"] > 0}
 
+    def live_keys(self) -> list[tuple[str, str]]:
+        return list(self._live.keys())
+
+    def live_items(self) -> list[tuple[tuple[str, str], dict]]:
+        return list(self._live.items())
+
     def means_of(self, action: str) -> dict[str, float]:
         return {s: st["net"] / st["n"] for s, st in self.live_of(action).items()}
 

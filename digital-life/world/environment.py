@@ -29,6 +29,9 @@ PHASES: dict[str, dict] = {
     "abundant":   {"regrow": 12.0, "flow": 6.0},   # 存量足 + 流量足：grab 最优，seek 也能活
     "barren":     {"regrow": 0.0,  "flow": 6.0},   # 存量枯竭：grab 变坑，seek 是活路
     "stock_only": {"regrow": 12.0, "flow": 0.0},   # 流量断：唯 grab 能活，seek 变坑
+    # 法则可以点名“某个动作在这段坏掉了”。情境标签**不变**（还是 rich），
+    # 所以这条通路上的反射会被打脸 —— S3 用它证明**反射能被推翻**。
+    "poison":     {"regrow": 12.0, "flow": 6.0, "broken": ("grab",)},
 }
 
 
@@ -92,6 +95,8 @@ class Environment:
 
     def take(self, action: str) -> float:
         """执行动作，返回**拿到多少**（不给净收益 —— 净收益的口径只有 net_of 一处）。"""
+        if action in PHASES[self.phase].get("broken", ()):
+            return 0.0          # 法则点名：这个动作在这段坏掉了
         spec = ACTIONS[action]
         if spec["kind"] == "stock":
             got = min(spec["amount"], self.stock)

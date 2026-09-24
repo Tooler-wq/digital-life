@@ -11,7 +11,9 @@
 from __future__ import annotations
 
 from ledger import Experience, MetaLedger
-from route.nerves import Nerves
+from route.index import Index
+from route.nerves import Choice, Nerves
+from route.reflex import ReflexArc
 from world.actions import net_of
 
 from .attribution import Attribution
@@ -22,7 +24,8 @@ from .pain import Pain
 class Being:
     def __init__(self, name: str = "个体", *, env, rng, journal=None,
                  nerves: Nerves | None = None, learn: bool = True,
-                 merge_on: bool = True, condition_blind: bool = False) -> None:
+                 merge_on: bool = True, condition_blind: bool = False,
+                 reflex_on: bool = False) -> None:
         self.name = name
         self.env = env
         self.rng = rng
@@ -30,10 +33,13 @@ class Being:
         self.learn = learn                      # False = 拔掉学习（对照实验用）
         self.merge_on = merge_on                # False = 拔掉归并（个案留着，不合成元经验）
         self.condition_blind = condition_blind  # True  = 拔掉“经验带条件”
+        self.reflex_on = reflex_on              # True  = 开启反射快路径（S3）
         self.nerves = nerves if nerves is not None else Nerves()
         # 它自己长的东西：**账在 ledger，决定在 route**
         self.experience = Experience(condition_blind=condition_blind)
         self.meta = MetaLedger()
+        self.index = Index()
+        self.reflex = ReflexArc()
         self.drive = Drive(rng=rng.child("drive"))
         self.pain = Pain()
         self.attribution = Attribution()
@@ -43,6 +49,9 @@ class Being:
         self.punch_log: list[dict] = []
         self.thoughts = 0                       # 慢路径（回头想）次数
         self.meta_used = 0                      # 元经验被拿去做决定的次数
+        self.fast_hits = 0                      # 反射直出次数（没“想”）
+        self.soft_decisions = 0                 # 慢路径决策次数（想了）
+        self.bypassed = 0                       # 被索引挡掉的外情境通路数
 
     # ------------------------------------------------------------------
     def tick(self, events, t: int, slow: bool = False) -> dict:
@@ -52,8 +61,19 @@ class Being:
         # ② 看得见的情境：这是它能看见的全部（情境由法则给，不归它管）
         state = self.env.state
 
-        # ③ 找哪个：从账里读出该走哪条路（没走过的会被探索）
-        choice = self.nerves.choose(state, self.experience, self.meta, self.rng)
+        # ③ 找哪个：先看这条路熟没熟（快路径），没熟才要想（慢路径）
+        direct = None
+        if self.reflex_on:
+            look = self.index.lookup(state, self.experience, self.reflex)
+            direct = look.direct
+            self.bypassed += look.bypassed
+        if direct is not None:
+            v = self.experience.view(state, direct)
+            choice = Choice(action=direct, expected=(v[0] if v else None), source="reflex")
+            self.fast_hits += 1
+        else:
+            choice = self.nerves.choose(state, self.experience, self.meta, self.rng)
+            self.soft_decisions += 1
 
         # ④ 世界执行：后果由法则给，不由它自己宣布
         got = self.env.take(choice.action)
@@ -89,6 +109,12 @@ class Being:
         if choice.source == "meta":
             self.meta_used += 1
 
+        # ⑨' 走了反射，就把结果回写给反射弧：改了强化 / 急疼大削 / 慢疼小磨
+        if self.reflex_on and choice.source == "reflex":
+            ref = self.reflex.fire(state)
+            if ref is not None:
+                self.reflex.settle(ref, net, sig.acute)
+
         # ⑩ 归档
         self.units += 1
         if self.journal is not None:
@@ -115,6 +141,9 @@ class Being:
           它只是个延迟器，不是思维。
         """
         self.thoughts += 1
+        # ★ 凝固只在这里发生：慢路径上“事后觉得这条路熟了”
+        if self.reflex_on:
+            self.reflex.build(self.env.state, self.experience)
         snap = self.pain.snapshot()
         thought = {
             "t": t, "state": self.env.state,
@@ -131,7 +160,10 @@ class Being:
             "name": self.name, "units": self.units,
             "punches": self.punches, "thoughts": self.thoughts,
             "meta_used": self.meta_used,
+            "fast_hits": self.fast_hits, "soft_decisions": self.soft_decisions,
             "drive": self.drive.snapshot(), "pain": self.pain.snapshot(),
             "experience": self.experience.snapshot(),
             "meta": self.meta.snapshot(),
+            "reflex": self.reflex.snapshot(),
+            "index": self.index.snapshot(),
         }
