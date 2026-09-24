@@ -14,6 +14,7 @@ GPU 版（后接）：批量采样，接口同形 —— 换实现不换形状�
 from __future__ import annotations
 
 from .event import Event
+from .weather import hint_of
 
 # 环境噪声：不为改变法则，只为让生活不空转（总纲：不能空活）
 AMBIENT = (
@@ -33,7 +34,7 @@ class Factory:
 
     def poll(self, env, t: int, prev: dict | None) -> tuple[list[Event], dict]:
         """看一眼世界，把**这一拍新发生的事**造成事件。返回 (事件表, 当下快照)。"""
-        cur = {"phase": env.phase, "state": env.state}
+        cur = {"phase": env.phase, "state": env.state, "weather": env.weather}
         events: list[Event] = []
 
         if prev is not None and cur["phase"] != prev["phase"]:
@@ -49,6 +50,13 @@ class Factory:
                 stimulus={"hint": f"情境变成了 {cur['state']}", "state": cur["state"]},
                 consequence=None,
                 modifiable=False,
+            ))
+        if prev is not None and cur["weather"] != prev["weather"]:
+            events.append(Event(
+                t=t, kind="weather",
+                stimulus={"hint": hint_of(cur["weather"]), "weather": cur["weather"]},
+                consequence={"state": cur["state"]},
+                modifiable=True,        # 天气变了，你怎么应对算你自己的账
             ))
         if self.ambient_every and t % self.ambient_every == 0 and self.rng is not None:
             events.append(Event(

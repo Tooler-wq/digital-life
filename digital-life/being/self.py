@@ -76,8 +76,8 @@ class Being:
             self.soft_decisions += 1
 
         # ④ 世界执行：后果由法则给，不由它自己宣布
-        got = self.env.take(choice.action)
-        net = net_of(choice.action, got)
+        got, mod = self.env.take(choice.action)
+        net = net_of(choice.action, got, mod)
 
         # ⑤ 后果改变驱力
         self.drive.feed(net)

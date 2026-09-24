@@ -13,9 +13,11 @@ from .actions import ACTIONS, BASE_METABOLISM, net_of
 from .environment import CAP, ENOUGH, PHASES, Environment
 from .event import Event
 from .factory import Factory
+from .weather import WEATHERS, best_actions, hint_of, mod_of
 
 __all__ = [
     "ACTIONS", "BASE_METABOLISM", "net_of",
     "CAP", "ENOUGH", "PHASES", "Environment",
     "Event", "Factory",
+    "WEATHERS", "best_actions", "hint_of", "mod_of",
 ]

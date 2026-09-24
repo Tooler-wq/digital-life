@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 from .actions import ACTIONS
+from .weather import WEATHERS, hint_of, mod_of
 
 CAP = 30.0              # 存量上限（稀缺）
 ENOUGH = 10.0           # 存量 ≥ 此值 → 个体看得见的情境是 "rich"
@@ -36,16 +37,20 @@ PHASES: dict[str, dict] = {
 
 
 class Environment:
-    def __init__(self, phase: str = "abundant", rng=None) -> None:
+    def __init__(self, phase: str = "abundant", rng=None, weather: str = "calm") -> None:
         if phase not in PHASES:
             raise ValueError(f"未知相位 {phase!r}；可选 {sorted(PHASES)}")
+        if weather not in WEATHERS:
+            raise ValueError(f"未知天气 {weather!r}；可选 {sorted(WEATHERS)}")
         if not ENOUGH < CAP:
             raise ValueError("ENOUGH 必须小于 CAP，否则情境永远是 lean")
         self._check_balance()
         self.phase = phase
         self.stock = CAP
+        self.weather = weather
         self.rng = rng
         self.shifts = 0          # 相位迁移次数（只增）
+        self.weather_shifts = 0  # 天气变化次数（只增）
 
     # -- 自检：把最贵的坑固化在这里 ---------------------------------------
     @staticmethod
@@ -64,9 +69,19 @@ class Environment:
 
     # -- 个体看得见的两样东西 --------------------------------------------
     @property
-    def state(self) -> str:
-        """当下情境。个体动作前读到的就是它 —— 这是它能看见的全部。"""
+    def env_state(self) -> str:
+        """环境档位（只看存量）。"""
         return "rich" if self.stock >= ENOUGH else "lean"
+
+    @property
+    def state(self) -> str:
+        """★ 当下情境 = **环境档位 + 天气**。
+
+        个体动作前读到的就是它 —— 这是它能看见的全部。
+        天气接进来的那一刻，情境空间就从 2 种变成了 2×N 种，
+        它这才有事可学（总纲：不能空活）。
+        """
+        return f"{self.env_state}+{self.weather}"
 
     @property
     def regrow(self) -> float:
@@ -93,19 +108,32 @@ class Environment:
         self.stock = 0.0 if PHASES[phase]["regrow"] <= 0.0 else CAP
         self.shifts += 1
 
-    def take(self, action: str) -> float:
-        """执行动作，返回**拿到多少**（不给净收益 —— 净收益的口径只有 net_of 一处）。"""
+    def shift_weather(self, weather: str) -> None:
+        """天气变化 = 世界自己涌现的新刺激。**它改的是净收益**（见 weather.py）。"""
+        if weather not in WEATHERS:
+            raise ValueError(f"未知天气 {weather!r}")
+        self.weather = weather
+        self.weather_shifts += 1
+
+    def take(self, action: str) -> tuple[float, float]:
+        """执行动作。返回 `(拿到多少, 法则对净收益的修正)`。
+
+        ★ 净收益的口径**只有** `net_of` 一处 —— 这里不自己算净收益，
+          只如实回报"拿到了什么"和"法则这一次额外收/退多少"。
+        """
         if action in PHASES[self.phase].get("broken", ()):
-            return 0.0          # 法则点名：这个动作在这段坏掉了
+            return 0.0, mod_of(self.weather, action)     # 法则点名：这个动作在这段坏掉了
         spec = ACTIONS[action]
         if spec["kind"] == "stock":
             got = min(spec["amount"], self.stock)
             self.stock -= got
-            return got
-        if spec["kind"] == "flow":
-            return self.flow
-        return 0.0
+        elif spec["kind"] == "flow":
+            got = self.flow
+        else:
+            got = 0.0
+        return got, mod_of(self.weather, action)
 
     def snapshot(self) -> dict:
-        return {"phase": self.phase, "state": self.state,
-                "stock": round(self.stock, 2), "shifts": self.shifts}
+        return {"phase": self.phase, "env_state": self.env_state, "weather": self.weather,
+                "state": self.state, "stock": round(self.stock, 2),
+                "shifts": self.shifts, "weather_shifts": self.weather_shifts}

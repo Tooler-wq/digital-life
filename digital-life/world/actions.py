@@ -24,15 +24,16 @@ ACTIONS: dict[str, dict] = {
 BASE_METABOLISM = 1.5       # 基础代谢：活着就要持续进食（也让"吃饱"不至于变成无反馈）
 
 
-def net_of(action: str, got: float) -> float:
-    """一次动作的净收益 —— 记账口径。
+def net_of(action: str, got: float, mod: float = 0.0) -> float:
+    """一次动作的净收益 —— **全系统唯一的记账口径**。
 
     ★★ 用"动作净收益"而不是"身体余额的变化"，是用血换的（上一轮坑二）：
        余额有上下限，吃饱封顶、饿到底，变化量都会被钳成 0 ——
        于是"吃到饱"和"亏到极致"都被记成"没后果"，负证据停止累积，
        学习静默停摆（数字看着正常，只是它不再学）。
 
-    净收益不受余额钳制：这一步是赚是亏，与你现在饱不饱无关。
+    `mod` 是**法则对这一次的净修正**（天气等）。
+    个体不知道它从哪来，只知道"这次比预期好/差" —— 这正是"经历"该有的样子。
     """
     spec = ACTIONS[action]
-    return float(got) - spec["cost"] - BASE_METABOLISM
+    return float(got) - spec["cost"] - BASE_METABOLISM + float(mod)
