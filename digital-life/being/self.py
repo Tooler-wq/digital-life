@@ -52,6 +52,10 @@ class Being:
         self.fast_hits = 0                      # 反射直出次数（没“想”）
         self.soft_decisions = 0                 # 慢路径决策次数（想了）
         self.bypassed = 0                       # 被索引挡掉的外情境通路数
+        self._prev_action: str | None = None    # 上一拍做了什么（判“改没改”）
+        # 踩过坑的痕迹：**与学不学无关** —— 疼的原料不能依赖账本，
+        # 否则“永不改”的个体（learn=False）根本没有账，就永远不会疼。
+        self._pit_trace: dict[tuple[str, str], int] = {}
 
     # ------------------------------------------------------------------
     def tick(self, events, t: int, slow: bool = False) -> dict:
@@ -82,8 +86,15 @@ class Being:
         # ⑤ 后果改变驱力
         self.drive.feed(net)
 
-        # ⑥ 疼（越界即疼，分级，有顶有底）
-        sig = self.pain.sense(self.drive)
+        # ⑥ 疼 —— 不只是“饿不饿”，还看“**改没改**”（§5.4 ⑤）
+        #    同一个坑又踩一次 → 过程疼涨；换了路 → 消退；换得更糟 → base 立刻上去
+        pit_key = (state, choice.action)
+        in_pit = net < 0.0 and self._pit_trace.get(pit_key, 0) > 0
+        if net < 0.0:
+            self._pit_trace[pit_key] = self._pit_trace.get(pit_key, 0) + 1
+        switched = self._prev_action is not None and choice.action != self._prev_action
+        sig = self.pain.sense(self.drive, in_pit=in_pit, switched=switched)
+        self._prev_action = choice.action
 
         # ⑦ 打脸：经验说"这么做有赚"，实测却亏了
         punched = (choice.expected is not None
@@ -147,7 +158,7 @@ class Being:
         snap = self.pain.snapshot()
         thought = {
             "t": t, "state": self.env.state,
-            "pain_streak": snap["streak"], "pain_total": snap["total"],
+            "pain_clung": snap["clung"], "pain_grudge": snap["grudge"], "pain_total": snap["total"],
             "dominant": self.nerves.dominates(self.env.state),
         }
         if self.journal is not None:

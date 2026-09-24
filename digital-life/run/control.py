@@ -114,6 +114,9 @@ def stats(being: Being, rows: list) -> dict:
         "pain_total": round(being.pain.total, 1),
         "pain_lean": round(pain(300, 900), 1),
         "pain_rich2": round(pain(900, 1200), 1),
+        "grudge_end": round(being.pain.grudge, 2),      # 末了还欠着多少“过程疼”
+        "chronic": being.pain.snapshot()["chronic"],      # “赖在坑里不走”的次数（慢疼）
+        "acute": being.pain.snapshot()["acute"],
         "grab_abund": round(share(seg(0, 300), "grab"), 3),
         "grab_lean": round(share(seg(300, 900), "grab"), 3),
         "seek_lean": round(share(seg(300, 900), "seek"), 3),
@@ -157,7 +160,12 @@ def verdicts(res: dict) -> list[tuple[str, bool]]:
          D["punches"] >= 100 and D["grab_lean"] >= 0.30 and D["meta"] == 0),
         ("P7 拔掉条件化：回到只有存量拿不出笃定结论（摇摆）→ 一直挨饿",
          D["grab_rich2"] <= 0.75 and B["grab_rich2"] >= 0.85
-         and D["pain_rich2"] > 1000 and D["pain_rich2"] > B["pain_rich2"] * 10 + 1000),
+         and D["pain_rich2"] > 1000
+         and D["chronic"] > B["chronic"] * 3 + 10),
+         # ★ 末了一条用**慢疼次数**（chronic = 连续赖在同一个坑里 8 拍以上）：
+         #   这正是“不改就一直疼”的度量。用疼总量不行 —— 会改的个体也会疼
+         #   （它在学新东西），两种疼性质不同；用末了的过程疼也不行 ——
+         #   它会摇摆着换路，grudge 被消退抹掉。
         ("P8 拔掉归并：行为仍对但无元经验（质变是可单独指认的结构事件）",
          C["meta"] == 0 and C["grab_lean"] <= 0.05 and C["grab_rich2"] >= 0.50),
         ("P9 环境恒定：以 grab 为主且终局没饿死",
