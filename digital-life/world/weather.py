@@ -35,7 +35,25 @@ def mod_of(weather: str, action: str) -> float:
     return WEATHERS[weather]["mod"].get(action, 0.0)
 
 
-def best_actions(weather: str, env_state: str) -> set[str]:
+def net_at(weather: str, env_state: str, word: str, action: str) -> float:
+    """某个情境下某个动作的净收益（验收与诊断用）。"""
+    from world.actions import ACTIONS, net_of
+    from world.environment import PHASES
+    from world.lexicon import mod_of_word
+
+    phase = "abundant" if env_state == "rich" else "barren"
+    stock = PHASES[phase]["regrow"] * 3
+    spec = ACTIONS[action]
+    if spec["kind"] == "stock":
+        got = min(spec["amount"], max(stock, 0.0))
+    elif spec["kind"] == "flow":
+        got = PHASES[phase]["flow"]
+    else:
+        got = 0.0
+    return net_of(action, got, mod_of(weather, action) + mod_of_word(word).get(action, 0.0))
+
+
+def best_actions(weather: str, env_state: str, word: str = "") -> set[str]:
     """每种「情境」下按法则的**真最优**动作**集合**（可能并列）。
 
     仅验收用，个体看不到这张表。
@@ -44,9 +62,11 @@ def best_actions(weather: str, env_state: str) -> set[str]:
     """
     from world.actions import ACTIONS, net_of
     from world.environment import PHASES
+    from world.lexicon import mod_of_word
 
     phase = "abundant" if env_state == "rich" else "barren"
     stock = PHASES[phase]["regrow"] * 3      # 稳态存量（够抢一次即为 grab 的稳态收益）
+    word_mod = mod_of_word(word)
     nets = {}
     for a in ACTIONS:
         spec = ACTIONS[a]
@@ -56,6 +76,6 @@ def best_actions(weather: str, env_state: str) -> set[str]:
             got = PHASES[phase]["flow"]
         else:
             got = 0.0
-        nets[a] = net_of(a, got, mod_of(weather, a))
+        nets[a] = net_of(a, got, mod_of(weather, a) + word_mod.get(a, 0.0))
     top = max(nets.values())
     return {a for a, v in nets.items() if abs(v - top) < 1e-9}

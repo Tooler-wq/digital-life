@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 from .actions import ACTIONS
+from .lexicon import mod_of_word
 from .weather import WEATHERS, hint_of, mod_of
 
 CAP = 30.0              # 存量上限（稀缺）
@@ -37,7 +38,8 @@ PHASES: dict[str, dict] = {
 
 
 class Environment:
-    def __init__(self, phase: str = "abundant", rng=None, weather: str = "calm") -> None:
+    def __init__(self, phase: str = "abundant", rng=None, weather: str = "calm",
+                 word: str = "") -> None:
         if phase not in PHASES:
             raise ValueError(f"未知相位 {phase!r}；可选 {sorted(PHASES)}")
         if weather not in WEATHERS:
@@ -48,9 +50,12 @@ class Environment:
         self.phase = phase
         self.stock = CAP
         self.weather = weather
+        self.word = word            # 当下这个"新东西"叫什么（空 = 还没接词）
         self.rng = rng
         self.shifts = 0          # 相位迁移次数（只增）
         self.weather_shifts = 0  # 天气变化次数（只增）
+        self.word_shifts = 0     # 换词次数（只增）
+        self.words_seen: set[str] = {word} if word else set()
 
     # -- 自检：把最贵的坑固化在这里 ---------------------------------------
     @staticmethod
@@ -75,13 +80,16 @@ class Environment:
 
     @property
     def state(self) -> str:
-        """★ 当下情境 = **环境档位 + 天气**。
+        """★ 当下情境 = **环境档位 + 天气 + 当下的词**。
 
         个体动作前读到的就是它 —— 这是它能看见的全部。
-        天气接进来的那一刻，情境空间就从 2 种变成了 2×N 种，
-        它这才有事可学（总纲：不能空活）。
+        词接进来的那一刻，情境空间就不再有上界：
+        新词是规则自己拼出来的，不是我们列出来的。
         """
-        return f"{self.env_state}+{self.weather}"
+        parts = [self.env_state, self.weather]
+        if self.word:
+            parts.append(self.word)
+        return "+".join(parts)
 
     @property
     def regrow(self) -> float:
@@ -115,6 +123,13 @@ class Environment:
         self.weather = weather
         self.weather_shifts += 1
 
+    def shift_word(self, word: str) -> None:
+        """换一个词 —— 世界又生出一个新东西（也可能是旧的重来）。"""
+        self.word = word
+        self.word_shifts += 1
+        if word:
+            self.words_seen.add(word)
+
     def take(self, action: str) -> tuple[float, float]:
         """执行动作。返回 `(拿到多少, 法则对净收益的修正)`。
 
@@ -122,7 +137,7 @@ class Environment:
           只如实回报"拿到了什么"和"法则这一次额外收/退多少"。
         """
         if action in PHASES[self.phase].get("broken", ()):
-            return 0.0, mod_of(self.weather, action)     # 法则点名：这个动作在这段坏掉了
+            return 0.0, self._extra_mod(action)      # 法则点名：这个动作在这段坏掉了
         spec = ACTIONS[action]
         if spec["kind"] == "stock":
             got = min(spec["amount"], self.stock)
@@ -131,9 +146,14 @@ class Environment:
             got = self.flow
         else:
             got = 0.0
-        return got, mod_of(self.weather, action)
+        return got, self._extra_mod(action)
+
+    def _extra_mod(self, action: str) -> float:
+        """法则的额外修正 = 天气 + 当下这个词的脾气。"""
+        return mod_of(self.weather, action) + mod_of_word(self.word).get(action, 0.0)
 
     def snapshot(self) -> dict:
         return {"phase": self.phase, "env_state": self.env_state, "weather": self.weather,
-                "state": self.state, "stock": round(self.stock, 2),
-                "shifts": self.shifts, "weather_shifts": self.weather_shifts}
+                "word": self.word, "state": self.state, "stock": round(self.stock, 2),
+                "shifts": self.shifts, "weather_shifts": self.weather_shifts,
+                "word_shifts": self.word_shifts, "words_seen": len(self.words_seen)}
