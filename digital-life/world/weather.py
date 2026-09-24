@@ -35,11 +35,17 @@ def mod_of(weather: str, action: str) -> float:
     return WEATHERS[weather]["mod"].get(action, 0.0)
 
 
-def net_at(weather: str, env_state: str, word: str, action: str) -> float:
+def _word_mod(word: str, lexicon=None) -> dict[str, float]:
+    if lexicon is not None:
+        return lexicon.mod_of_word(word)
+    from world.lexicon import mod_of_word
+    return mod_of_word(word)
+
+
+def net_at(weather: str, env_state: str, word: str, action: str, lexicon=None) -> float:
     """某个情境下某个动作的净收益（验收与诊断用）。"""
     from world.actions import ACTIONS, net_of
     from world.environment import PHASES
-    from world.lexicon import mod_of_word
 
     phase = "abundant" if env_state == "rich" else "barren"
     stock = PHASES[phase]["regrow"] * 3
@@ -50,10 +56,10 @@ def net_at(weather: str, env_state: str, word: str, action: str) -> float:
         got = PHASES[phase]["flow"]
     else:
         got = 0.0
-    return net_of(action, got, mod_of(weather, action) + mod_of_word(word).get(action, 0.0))
+    return net_of(action, got, mod_of(weather, action) + _word_mod(word, lexicon).get(action, 0.0))
 
 
-def best_actions(weather: str, env_state: str, word: str = "") -> set[str]:
+def best_actions(weather: str, env_state: str, word: str = "", lexicon=None) -> set[str]:
     """每种「情境」下按法则的**真最优**动作**集合**（可能并列）。
 
     仅验收用，个体看不到这张表。
@@ -62,11 +68,10 @@ def best_actions(weather: str, env_state: str, word: str = "") -> set[str]:
     """
     from world.actions import ACTIONS, net_of
     from world.environment import PHASES
-    from world.lexicon import mod_of_word
 
     phase = "abundant" if env_state == "rich" else "barren"
     stock = PHASES[phase]["regrow"] * 3      # 稳态存量（够抢一次即为 grab 的稳态收益）
-    word_mod = mod_of_word(word)
+    word_mod = _word_mod(word, lexicon)
     nets = {}
     for a in ACTIONS:
         spec = ACTIONS[a]

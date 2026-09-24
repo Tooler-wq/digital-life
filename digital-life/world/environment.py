@@ -39,7 +39,7 @@ PHASES: dict[str, dict] = {
 
 class Environment:
     def __init__(self, phase: str = "abundant", rng=None, weather: str = "calm",
-                 word: str = "") -> None:
+                 word: str = "", lexicon=None) -> None:
         if phase not in PHASES:
             raise ValueError(f"未知相位 {phase!r}；可选 {sorted(PHASES)}")
         if weather not in WEATHERS:
@@ -51,6 +51,8 @@ class Environment:
         self.stock = CAP
         self.weather = weather
         self.word = word            # 当下这个"新东西"叫什么（空 = 还没接词）
+        # 词表：不传就是静态表（S1–S6 的行为不变）；传了就是一个**会生字的**词表
+        self.lexicon = lexicon
         self.rng = rng
         self.shifts = 0          # 相位迁移次数（只增）
         self.weather_shifts = 0  # 天气变化次数（只增）
@@ -150,10 +152,15 @@ class Environment:
 
     def _extra_mod(self, action: str) -> float:
         """法则的额外修正 = 天气 + 当下这个词的脾气。"""
-        return mod_of(self.weather, action) + mod_of_word(self.word).get(action, 0.0)
+        if self.lexicon is not None:
+            wmod = self.lexicon.mod_of_word(self.word)
+        else:
+            wmod = mod_of_word(self.word)
+        return mod_of(self.weather, action) + wmod.get(action, 0.0)
 
     def snapshot(self) -> dict:
         return {"phase": self.phase, "env_state": self.env_state, "weather": self.weather,
                 "word": self.word, "state": self.state, "stock": round(self.stock, 2),
                 "shifts": self.shifts, "weather_shifts": self.weather_shifts,
-                "word_shifts": self.word_shifts, "words_seen": len(self.words_seen)}
+                "word_shifts": self.word_shifts, "words_seen": len(self.words_seen),
+                "lexicon": (self.lexicon.snapshot() if self.lexicon is not None else None)}
