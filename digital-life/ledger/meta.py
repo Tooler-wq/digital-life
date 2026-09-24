@@ -35,6 +35,7 @@ class MetaLedger:
         self.min_states = min_states
         self._book: dict[str, dict] = {}
         self.retired: list[tuple] = []          # 被归并吸收的个案（归档凭证）
+        self.digested = 0                       # 被消化掉多少条
 
     # -- 归并 ------------------------------------------------------------
     def try_merge(self, exp: Experience, action: str) -> dict | None:
@@ -103,6 +104,11 @@ class MetaLedger:
     @property
     def count(self) -> int:
         return len(self._book)
+
+    # -- 消化（同 Experience：只压归档，不动结论）------------------------
+    def replace_retired(self, rows: list[tuple], dropped: int) -> None:
+        self.retired = list(rows)
+        self.digested += dropped
 
     @property
     def subsumed(self) -> int:

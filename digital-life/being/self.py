@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from ledger import Experience, MetaLedger
+from ledger import Digest, Experience, MetaLedger
 from route.index import Index
 from route.nerves import Choice, Nerves
 from route.reflex import ReflexArc
@@ -26,7 +26,8 @@ class Being:
     def __init__(self, name: str = "个体", *, env, rng, journal=None,
                  nerves: Nerves | None = None, learn: bool = True,
                  merge_on: bool = True, condition_blind: bool = False,
-                 reflex_on: bool = False, voiced: bool = False) -> None:
+                 reflex_on: bool = False, voiced: bool = False,
+                 digest_on: bool = True) -> None:
         self.name = name
         self.env = env
         self.rng = rng
@@ -36,10 +37,13 @@ class Being:
         self.condition_blind = condition_blind  # True  = 拔掉“经验带条件”
         self.reflex_on = reflex_on              # True  = 开启反射快路径（S3）
         self.voiced = voiced                    # True  = 会开口（S6：把内在状态说出来）
+        self.digest_on = digest_on              # True  = 会把账本消化回可控大小
         self.nerves = nerves if nerves is not None else Nerves()
         # 它自己长的东西：**账在 ledger，决定在 route**
         self.experience = Experience(condition_blind=condition_blind)
         self.meta = MetaLedger()
+        self.digest = Digest()
+        self.last_digest: dict | None = None
         self.index = Index()
         self.reflex = ReflexArc()
         self.drive = Drive(rng=rng.child("drive"))
@@ -184,6 +188,10 @@ class Being:
         # ★ 凝固只在这里发生：慢路径上“事后觉得这条路熟了”
         if self.reflex_on:
             self.reflex.build(self.env.state, self.experience)
+        # ★ 消化只在这里发生：空闲时把账本压回去（个体是消化器，不是存储罐）
+        #   触发看的是**归档攒了多少** —— 账本大了才消化，不是按时辰消化
+        if self.digest_on and self.digest.due(self.experience):
+            self.last_digest = self.digest.run(self.experience, self.meta)
         snap = self.pain.snapshot()
         thought = {
             "t": t, "state": self.env.state,
@@ -200,6 +208,7 @@ class Being:
             "name": self.name, "units": self.units,
             "punches": self.punches, "thoughts": self.thoughts,
             "meta_used": self.meta_used, "said": self.said,
+            "digested": self.experience.digested + self.meta.digested,
             "fast_hits": self.fast_hits, "soft_decisions": self.soft_decisions,
             "drive": self.drive.snapshot(), "pain": self.pain.snapshot(),
             "experience": self.experience.snapshot(),

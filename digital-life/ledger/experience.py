@@ -30,6 +30,7 @@ class Experience:
         self.condition_blind = condition_blind      # True = 拔掉"经验带条件"这个能力
         self._live: dict[tuple[str, str], dict] = {}
         self._archived: list[dict] = []
+        self.digested = 0        # 被消化掉多少条（只增：历史不丢，只是不占地方了）
 
     # -- 写（唯一入口，只追加）-------------------------------------------
     def record(self, state: str, action: str, net: float) -> None:
@@ -87,6 +88,23 @@ class Experience:
     @property
     def archived_count(self) -> int:
         return len(self._archived)
+
+    # -- 消化 ------------------------------------------------------------
+    def archived_items(self) -> list[dict]:
+        return list(self._archived)
+
+    def replace_archive(self, rows: list[dict], dropped: int) -> None:
+        """消化：用压缩过的归档替掉原件。
+
+        ★★ 这是全文件**唯一**破例的写入 —— 但破的是"归档"，不是"账本"：
+
+            账本（活跃个案 + 元经验结论）仍然只追加；
+            `_archived` 是**消化的原料**，不是决策依据（决策从不读它）。
+
+        所以消化**结构上不可能改变行为** —— 它只丢"已经被结论取代的原件"。
+        """
+        self._archived = list(rows)
+        self.digested += dropped
 
     def snapshot(self) -> dict:
         out = {}
