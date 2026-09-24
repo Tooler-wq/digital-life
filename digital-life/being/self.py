@@ -190,8 +190,9 @@ class Being:
         """
         self.thoughts += 1
         # ★ 凝固只在这里发生：慢路径上“事后觉得这条路熟了”
+        #   把**所有该想的**都想一遍（整合之后情境上百种，不能只看当下这一个）
         if self.reflex_on:
-            self.reflex.build(self.env.state, self.experience)
+            self.reflex.build_all(self.experience)
         # ★ 消化只在这里发生：空闲时把账本压回去（个体是消化器，不是存储罐）
         #   触发看的是**归档攒了多少** —— 账本大了才消化，不是按时辰消化
         if self.digest_on and self.digest.due(self.experience):

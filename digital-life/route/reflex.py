@@ -30,7 +30,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from ledger import Experience
+from ledger import ALWAYS, Experience
+from world.actions import ACTIONS
 
 
 @dataclass
@@ -82,7 +83,10 @@ class ReflexArc:
 
         eligible: dict[str, float] = {}
         for (s, a), st in exp.live_items():
-            if s == state and st["n"] >= self.solidify_at:
+            # ★ 只认**生存动作**：发声（说真话/装没事/沉默）与答题（器官名）
+            #   跟生存动作住在同一个 state 键下，要是没这道过滤，
+            #   反射会凝出 `silent` 之类 —— 然后拿它去 env.take() 就炸了。
+            if s == state and a in ACTIONS and st["n"] >= self.solidify_at:
                 eligible[a] = st["net"] / st["n"]
         if not eligible:
             return self._book.get(state)
@@ -111,6 +115,21 @@ class ReflexArc:
         if ref is not None and ref.strength >= self.break_below:
             return ref
         return None
+
+    def build_all(self, exp: Experience) -> int:
+        """把所有够门槛的情境都过一遍，返回**新凝出来的**条数。
+
+        ⚠️ 为什么要有这个（整合时长跑暴露的）：
+            `build(state, exp)` 只看**当下这一个**情境。情境只有两三种时没毛病，
+            可整合之后情境上百种 —— 慢拍恰巧碰上"样本够"的那个情境的概率极低，
+            于是**一条也凝不出来**（实测：108 种情境样本够门槛，凝固 0 条）。
+            慢路径本来就是"事后回头想"，那就该**把该想的都想一遍**。
+        """
+        before = self.count
+        for state in sorted({s for (s, a) in exp.live_keys()
+                             if s != ALWAYS and a in ACTIONS}):
+            self.build(state, exp)
+        return self.count - before
 
     # -- 结果回写：改了消退 / 没改持续 / 改错加剧 -------------------------
     def settle(self, ref: Reflex, net: float, acute: bool) -> str:
