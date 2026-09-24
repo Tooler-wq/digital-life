@@ -101,6 +101,21 @@ class Pain:
         return PainSignal(level=level, base=base, grudge=self._grudge,
                           crossing=crossing, acute=acute, chronic=chronic)
 
+    # -- 外部后果（给答错 / 被骗这类事用）-------------------------------
+    def blame(self, amount: float = 2.0) -> None:
+        """把外部后果直接记在**过程疼**上。
+
+        用它的地方要自己承担语义：它不是“饿”，是“**我搞错了**”。
+        与“改了消退”相容 —— 下一步只要换了路（`switched`），它就会按 relief 消退。
+        """
+        self._grudge = min(self.grudge_cap, self._grudge + amount)
+
+    def relieve(self) -> None:
+        """走对了：过程疼消退（与 switched 同一条路）。"""
+        self._grudge = max(0.0, self._grudge * self.relief)
+        if self._grudge < 0.05:
+            self._grudge = 0.0
+
     # -- 观测 ------------------------------------------------------------
     @property
     def grudge(self) -> float:

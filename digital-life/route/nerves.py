@@ -64,8 +64,12 @@ class Nerves:
             mean, _src = self.look(state, a, exp, meta)
             if mean is None:
                 weights.append(self.explore)
-            elif mean <= 0.0:
-                weights.append(self.dead)
+            elif mean < 0.0:
+                weights.append(self.dead)      # 明确亏 → 一票否决（刚性）
+            elif mean == 0.0:
+                # ★ “不好不坏”≠“被否决”：一半对一半错的路**还值得再试**。
+                #   跟它并列的若全是明确亏的，它就必须能胜出。
+                weights.append(self.explore)
             else:
                 weights.append(self.base + mean)
         action = rng.weighted(actions, weights)

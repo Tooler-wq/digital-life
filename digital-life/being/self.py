@@ -10,10 +10,11 @@
 
 from __future__ import annotations
 
-from ledger import Digest, Experience, MetaLedger
+from ledger import ClaimLedger, Digest, Experience, MetaLedger
 from route.index import Index
 from route.nerves import Choice, Nerves
 from route.reflex import ReflexArc
+from world import anchors
 from world.actions import SPEECH, net_of
 from world.echo import answer_of as echo_answer_of
 
@@ -27,7 +28,7 @@ class Being:
                  nerves: Nerves | None = None, learn: bool = True,
                  merge_on: bool = True, condition_blind: bool = False,
                  reflex_on: bool = False, voiced: bool = False,
-                 digest_on: bool = True) -> None:
+                 digest_on: bool = True, blind_anchor: bool = False) -> None:
         self.name = name
         self.env = env
         self.rng = rng
@@ -38,12 +39,15 @@ class Being:
         self.reflex_on = reflex_on              # True  = 开启反射快路径（S3）
         self.voiced = voiced                    # True  = 会开口（S6：把内在状态说出来）
         self.digest_on = digest_on              # True  = 会把账本消化回可控大小
+        self.blind_anchor = blind_anchor        # True  = **没有锚**（对照实验用）
         self.nerves = nerves if nerves is not None else Nerves()
         # 它自己长的东西：**账在 ledger，决定在 route**
         self.experience = Experience(condition_blind=condition_blind)
         self.meta = MetaLedger()
         self.digest = Digest()
         self.last_digest: dict | None = None
+        self.claims = ClaimLedger()             # 说法账（谁说过什么）
+        self.invokes = 0                        # 问过几次器官
         self.index = Index()
         self.reflex = ReflexArc()
         self.drive = Drive(rng=rng.child("drive"))
@@ -203,6 +207,71 @@ class Being:
         return thought
 
     # ------------------------------------------------------------------
+    def answer(self, q: dict, toolbox, t: int) -> dict:
+        """遇到一个问题：找器官（经验）→ 拿说法 → **过锚**（写死）→ 用不用（经验）。
+
+        ★★ 零新机制：
+
+            找器官   走的是**同一本账、同一个元经验**（键：`问:类`）
+            用不用   也走同一本账（键：`答:类:验过|没验过`）
+            后果     走的是**同一套疼**
+
+            新东西只有一样 —— **锚**：一个它自己拿不到的判据（“这说法验过没有”）。
+            它看不到对错，只看得到锚那一句。这就是“锚”存在的全部意义。
+        """
+        kind = q["kind"]
+        pool = toolbox.fit_names(kind) if toolbox is not None else []
+        if not pool:
+            return {"used": False, "organ": None, "why": "手边没有能接这类问题的家伙"}
+
+        # ① 找谁（经验）
+        pick = self.nerves.choose(f"问:{kind}", self.experience, self.meta,
+                                  self.rng, pool=pool)
+        organ = toolbox.get(pick.action)
+        claim = organ.claim(q)
+        self.invokes += 1
+
+        # ② 过锚 —— 写死的规矩。它自己看不到对错，只看到这个判定
+        ok, why = anchors.verify(q, claim)
+        if self.blind_anchor:
+            ok, why = True, "（锚不在场）"
+        self.claims.note(t, q, organ.name, claim, ok, why)
+
+        # 它能不能帮上忙，看的是**它说的过没过锚**（它还看不到对错）
+        self.experience.record(f"问:{kind}", organ.name, 0.5 if ok else -0.5)
+        if self.merge_on:
+            self.meta.try_merge(self.experience, organ.name)
+
+        # ③ 用不用（经验）—— 它唯一能看见的判据就是锚那一句
+        state = f"答:{kind}:{'验过' if ok else '没验过'}"
+        use = self.nerves.choose(state, self.experience, self.meta,
+                                 self.rng, pool=("信", "不信")).action
+        if use == "不信":
+            # 不用 → 不承担对错，也拿不到好处。（给它一点点正数，否则
+            # “不信”会和“信了但错”一起被否决，它就没法表达这个偏好 —— S6 踩过。）
+            self.experience.record(state, use, 0.2)
+            if self.merge_on:
+                self.meta.try_merge(self.experience, use)
+            return {"used": False, "organ": organ.name, "verified": ok, "why": why}
+
+        # ④ 用出去了 —— 对错由世界判（它自己还是看不到）
+        right = claim.get("value") == q["truth"]
+        net = (1.5 if right else -2.0) - organ.cost
+        self.drive.feed(net)
+        # ★ 答错了不只是“亏了能量”，它是“**我搞错了**” —— 直接记在过程疼上。
+        #   没有这一条，答题的后果会被生存动作掩盖，锚有没用都看不出来。
+        if right:
+            self.pain.relieve()
+        else:
+            self.pain.blame(3.0)
+        self.claims.used_one(wrong=not right)
+        self.experience.record(state, use, net)
+        if self.merge_on:
+            self.meta.try_merge(self.experience, use)
+        return {"used": True, "organ": organ.name, "verified": ok,
+                "right": right, "net": net, "why": why}
+
+    # ------------------------------------------------------------------
     def pit_trace_keys(self) -> list[tuple[str, str]]:
         """踩过坑的痕迹（**只读**，给观测用；与学不学无关）。"""
         return list(self._pit_trace.keys())
@@ -213,6 +282,7 @@ class Being:
             "punches": self.punches, "thoughts": self.thoughts,
             "meta_used": self.meta_used, "said": self.said,
             "digested": self.experience.digested + self.meta.digested,
+            "invokes": self.invokes, "claims": self.claims.snapshot(),
             "fast_hits": self.fast_hits, "soft_decisions": self.soft_decisions,
             "drive": self.drive.snapshot(), "pain": self.pain.snapshot(),
             "experience": self.experience.snapshot(),
