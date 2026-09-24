@@ -1,0 +1,16 @@
+# ── 运行产物（不入库；新架构会重新生成）──
+digital-life/store/
+
+# ── 模型权重（942 MB safetensors，可从 HuggingFace 重新下载；见 layers/download_qwen.py）──
+digital-life/organs/models/
+
+# ── Python ──
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# ── 编辑器 / 系统 ──
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
