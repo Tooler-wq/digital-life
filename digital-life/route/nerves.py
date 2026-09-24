@@ -50,7 +50,13 @@ class Nerves:
                 return got, "meta"
         v = exp.view(state, action)
         if v is not None:
-            mean, _n, src = v
+            mean, _n, key = v
+            if key == state:
+                src = "cond"                    # 这个情境自己的经验
+            elif key == ALWAYS:
+                src = "always"                  # 跨所有情境的
+            else:
+                src = f"借:{key}"               # ★ 细的样本不够，退到粗的近亲那儿借的
             return mean, src
         return None, "explore"
 

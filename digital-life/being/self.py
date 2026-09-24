@@ -28,7 +28,8 @@ class Being:
                  nerves: Nerves | None = None, learn: bool = True,
                  merge_on: bool = True, condition_blind: bool = False,
                  reflex_on: bool = False, voiced: bool = False,
-                 digest_on: bool = True, blind_anchor: bool = False) -> None:
+                 digest_on: bool = True, blind_anchor: bool = False,
+                 min_samples: int = 8, coarse_decay: float = 0.85) -> None:
         self.name = name
         self.env = env
         self.rng = rng
@@ -42,7 +43,8 @@ class Being:
         self.blind_anchor = blind_anchor        # True  = **没有锚**（对照实验用）
         self.nerves = nerves if nerves is not None else Nerves()
         # 它自己长的东西：**账在 ledger，决定在 route**
-        self.experience = Experience(condition_blind=condition_blind)
+        self.experience = Experience(condition_blind=condition_blind,
+                                     min_samples=min_samples, coarse_decay=coarse_decay)
         self.meta = MetaLedger()
         self.digest = Digest()
         self.last_digest: dict | None = None

@@ -25,9 +25,41 @@ from __future__ import annotations
 ALWAYS = "always"
 
 
+def ladder(state: str) -> list[str]:
+    """情境的**阶梯：从细到粗**，最后一级是 always（跨所有情境）。
+
+        rich+calm+兽果#full
+        rich+calm+兽果          （去掉“它自己现在的样子”）
+        rich+calm               （去掉词）
+        rich                    （去掉天气）
+        always                  （跨所有情境）
+
+    ★★ 只许**细→粗**（旧架构用血换的边界）：
+       反着走就是“拿粗证据冒充细证据”—— 那是编造，不是学习。
+    """
+    out = [state]
+    core = state
+    if "#" in core:
+        core = core.split("#", 1)[0]
+        out.append(core)
+    parts = core.split("+")
+    while len(parts) > 1:
+        parts = parts[:-1]
+        out.append("+".join(parts))
+    if out[-1] != ALWAYS:
+        out.append(ALWAYS)
+    return out
+
+
 class Experience:
-    def __init__(self, condition_blind: bool = False) -> None:
+    def __init__(self, condition_blind: bool = False,
+                 min_samples: int = 8, coarse_decay: float = 0.85) -> None:
         self.condition_blind = condition_blind      # True = 拔掉"经验带条件"这个能力
+        # ★ 回退的两把旋钮（S12 情境层级）：
+        #   min_samples —— 细层样本到多少才配“直接用”（不够就往下退）
+        #   coarse_decay —— 每退一级打多少折（混装证据不能和实证一样硬）
+        self.min_samples = min_samples
+        self.coarse_decay = coarse_decay
         self._live: dict[tuple[str, str], dict] = {}
         self._archived: list[dict] = []
         self.digested = 0        # 被消化掉多少条（只增：历史不丢，只是不占地方了）
@@ -56,14 +88,27 @@ class Experience:
 
     # -- 读 --------------------------------------------------------------
     def view(self, state: str, action: str) -> tuple[float, int, str] | None:
-        """更具体的经验优先：条件化 > 无条件。返回 (均益, 样本数, 来源)。"""
-        if not self.condition_blind:
-            st = self._live.get((state, action))
-            if st and st["n"] > 0:
-                return st["net"] / st["n"], st["n"], "cond"
-        st = self._live.get((ALWAYS, action))
-        if st and st["n"] > 0:
-            return st["net"] / st["n"], st["n"], "always"
+        """更具体的经验优先；**细的样本不够 → 退到粗的（只许细→粗）**。
+
+        返回 `(均益, 样本数, 用的是哪一级)`。
+
+        ★★ 为什么要回退（S11 整合时暴露的真张力）：
+            情境一复合（档位 × 天气 × 词 × 自己现在的样子），
+            单个情境见过几拍？样本稀到根本凝不出规则。
+            可它**不是没经验** —— 经验在更粗的那一层里躺着。
+            回退就是“**在见过的近亲里找路**”。
+        """
+        for i, key in enumerate(ladder(state)):
+            if self.condition_blind and key != ALWAYS:
+                continue
+            st = self._live.get((key, action))
+            if not st or st["n"] == 0:
+                continue
+            # 最细的那一级要求样本够；退下去的层只要借得到就行
+            if i == 0 and st["n"] < self.min_samples:
+                continue
+            mean = st["net"] / st["n"]
+            return mean * (self.coarse_decay ** i), st["n"], key
         return None
 
     def live_of(self, action: str) -> dict[str, dict]:

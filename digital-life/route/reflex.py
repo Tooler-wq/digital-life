@@ -82,12 +82,16 @@ class ReflexArc:
             return self._book.get(state)
 
         eligible: dict[str, float] = {}
-        for (s, a), st in exp.live_items():
-            # ★ 只认**生存动作**：发声（说真话/装没事/沉默）与答题（器官名）
-            #   跟生存动作住在同一个 state 键下，要是没这道过滤，
-            #   反射会凝出 `silent` 之类 —— 然后拿它去 env.take() 就炸了。
-            if s == state and a in ACTIONS and st["n"] >= self.solidify_at:
-                eligible[a] = st["net"] / st["n"]
+        for a in ACTIONS:
+            # ★ 用**回退后的有效证据**：这个情境自己样本不够时，
+            #   退到粗的近亲那儿借（“见过的近亲里找路”）——
+            #   否则情境一复合，样本稀到永远凝不出规则（S11 实测）。
+            v = exp.view(state, a)
+            if v is None:
+                continue
+            mean, n, _key = v
+            if n >= self.solidify_at and mean != 0.0:
+                eligible[a] = mean
         if not eligible:
             return self._book.get(state)
 
