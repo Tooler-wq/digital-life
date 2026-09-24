@@ -36,10 +36,17 @@ class MetaLedger:
         self._book: dict[str, dict] = {}
         self.retired: list[tuple] = []          # 被归并吸收的个案（归档凭证）
         self.digested = 0                       # 被消化掉多少条
+        self._seen_n: dict[str, int] = {}       # 上次归并时该动作的笔数（O(1) 快速出口）
 
     # -- 归并 ------------------------------------------------------------
     def try_merge(self, exp: Experience, action: str) -> dict | None:
-        """看看这个动作的材料够不够归并。够就合成元经验，返回它；不够返回 None。"""
+        """看看这个动作的材料够不够归并。够就合成元经验，返回它；不够返回 None。
+
+        ⚠️ 这里每拍都会被调一次，而 `live_of()` 是 O(情境数) —— 是**热点**。
+           试过“账没变就跳过”的快速出口，但归并时机一变，S3/S12 的判据就挂，
+           收益（15%）又不值得，所以**回退**了。
+           真要让巨量跑得动，得从别处下手。
+        """
         live = exp.live_of(action)
         if len(live) < self.min_states:
             return None                          # 只有一个情境 → 条件还没分化

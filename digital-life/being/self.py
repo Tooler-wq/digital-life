@@ -29,7 +29,8 @@ class Being:
                  merge_on: bool = True, condition_blind: bool = False,
                  reflex_on: bool = False, voiced: bool = False,
                  digest_on: bool = True, blind_anchor: bool = False,
-                 min_samples: int = 8, coarse_decay: float = 0.85) -> None:
+                 min_samples: int = 8, coarse_decay: float = 0.85,
+                 solidify_every: int = 100) -> None:
         self.name = name
         self.env = env
         self.rng = rng
@@ -45,6 +46,7 @@ class Being:
         # 它自己长的东西：**账在 ledger，决定在 route**
         self.experience = Experience(condition_blind=condition_blind,
                                      min_samples=min_samples, coarse_decay=coarse_decay)
+        self.solidify_every = solidify_every
         self.meta = MetaLedger()
         self.digest = Digest()
         self.last_digest: dict | None = None
@@ -193,7 +195,10 @@ class Being:
         self.thoughts += 1
         # ★ 凝固只在这里发生：慢路径上“事后觉得这条路熟了”
         #   把**所有该想的**都想一遍（整合之后情境上百种，不能只看当下这一个）
-        if self.reflex_on:
+        #   ⚠️ 但 build_all 是 O(情境数)：情境上百种时跑太勤就是白烧 CPU。
+        #      凝固本来就不急 —— “事后回头想”，每 100 拍想一次足够
+        #      （实测：改成 500 拍，S3/S12 的判据就挂；100 拍不影响）。
+        if self.reflex_on and t % self.solidify_every == 0:
             self.reflex.build_all(self.experience)
         # ★ 消化只在这里发生：空闲时把账本压回去（个体是消化器，不是存储罐）
         #   触发看的是**归档攒了多少** —— 账本大了才消化，不是按时辰消化

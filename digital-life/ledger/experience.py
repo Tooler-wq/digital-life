@@ -22,10 +22,13 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 ALWAYS = "always"
 
 
-def ladder(state: str) -> list[str]:
+@lru_cache(maxsize=4096)
+def ladder(state: str) -> tuple[str, ...]:
     """情境的**阶梯：从细到粗**，最后一级是 always（跨所有情境）。
 
         rich+calm+兽果#full
@@ -48,7 +51,7 @@ def ladder(state: str) -> list[str]:
         out.append("+".join(parts))
     if out[-1] != ALWAYS:
         out.append(ALWAYS)
-    return out
+    return tuple(out)
 
 
 class Experience:
@@ -62,6 +65,7 @@ class Experience:
         self.coarse_decay = coarse_decay
         self._live: dict[tuple[str, str], dict] = {}
         self._archived: list[dict] = []
+        self._n_by_action: dict[str, int] = {}      # O(1) 判断“这个动作有没有新东西”
         self.digested = 0        # 被消化掉多少条（只增：历史不丢，只是不占地方了）
 
     # -- 写（唯一入口，只追加）-------------------------------------------
@@ -77,6 +81,16 @@ class Experience:
                 st["ok"] += 1
             elif net < 0:
                 st["bad"] += 1
+        self._n_by_action[action] = self._n_by_action.get(action, 0) + 1
+
+    def total_of(self, action: str) -> int:
+        """这个动作一共记了多少笔（O(1)）。
+
+        用途：归并（`MetaLedger.try_merge`）是 O(情境数) 的重活，
+        不能每拍都跑（30 万拍实测超时）。有了这个 O(1) 计数器，
+        归并就能先问一句“这个动作的账变了没”，没变就直接回去。
+        """
+        return self._n_by_action.get(action, 0)
 
     def archive(self, key: tuple[str, str]) -> dict | None:
         """把一个活跃个案移进归档（归并吸收它时调用）。不是删除。"""
