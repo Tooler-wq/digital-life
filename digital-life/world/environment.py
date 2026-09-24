@@ -1,0 +1,106 @@
+# -*- coding: utf-8 -*-
+"""世界 —— 规则 A：稀缺 + 状态 + 法则。
+
+三条机制（总纲 §5：缺一即退化成"并行空转"）：
+
+    稀缺    资源有限（存量 cap + 回补率）—— 逼出选择，选择逼出偏好
+    状态    世界有"看得见的情境"（rich / lean）—— 这是**打脸的物理前提**
+    不可逆  相位只由外部推进，不回头 —— 社会才有历史
+
+★★ 铁律（上一轮用血换的，写进构造函数里自检，不靠文档提醒）：
+    情境必须由**法则**决定，不能由**个体行为**决定。
+
+    如果回补率 < 单次抢食量，个体一抢就把存量吃空，
+    "富足情境"会自己塌成"枯竭情境" —— 情境就变成了个体行为的函数，
+    对照实验当场失效，而且**失效得很安静**（打脸的统计看着还是对的）。
+
+    `_check_balance()` 在构造时就把这条堵死：宁可拒绝启动，也不许静默漂移。
+"""
+
+from __future__ import annotations
+
+from .actions import ACTIONS
+
+CAP = 30.0              # 存量上限（稀缺）
+ENOUGH = 10.0           # 存量 ≥ 此值 → 个体看得见的情境是 "rich"
+
+# 相位 = 环境的宏观档位。state 是它运行出来的**当下**情境。
+PHASES: dict[str, dict] = {
+    "abundant":   {"regrow": 12.0, "flow": 6.0},   # 存量足 + 流量足：grab 最优，seek 也能活
+    "barren":     {"regrow": 0.0,  "flow": 6.0},   # 存量枯竭：grab 变坑，seek 是活路
+    "stock_only": {"regrow": 12.0, "flow": 0.0},   # 流量断：唯 grab 能活，seek 变坑
+}
+
+
+class Environment:
+    def __init__(self, phase: str = "abundant", rng=None) -> None:
+        if phase not in PHASES:
+            raise ValueError(f"未知相位 {phase!r}；可选 {sorted(PHASES)}")
+        if not ENOUGH < CAP:
+            raise ValueError("ENOUGH 必须小于 CAP，否则情境永远是 lean")
+        self._check_balance()
+        self.phase = phase
+        self.stock = CAP
+        self.rng = rng
+        self.shifts = 0          # 相位迁移次数（只增）
+
+    # -- 自检：把最贵的坑固化在这里 ---------------------------------------
+    @staticmethod
+    def _check_balance() -> None:
+        grab = ACTIONS["grab"]["amount"]
+        for name, p in PHASES.items():
+            if p["regrow"] > 0.0 and p["regrow"] < grab:
+                raise ValueError(
+                    f"相位 {name!r} 的回补 {p['regrow']} < 单次抢食 {grab}："
+                    "富足情境会被个体自己吃空 → 情境由行为决定 → 对照实验静默失效"
+                )
+            if p["regrow"] == 0.0 and p["flow"] > 0.0:
+                # 回补为 0 的相位必须"明说枯竭"：存量恒零，不许慢慢攒回来。
+                # （小回补 × 足够长的时长 = 没枯竭。上一轮坑三。）
+                pass
+
+    # -- 个体看得见的两样东西 --------------------------------------------
+    @property
+    def state(self) -> str:
+        """当下情境。个体动作前读到的就是它 —— 这是它能看见的全部。"""
+        return "rich" if self.stock >= ENOUGH else "lean"
+
+    @property
+    def regrow(self) -> float:
+        return PHASES[self.phase]["regrow"]
+
+    @property
+    def flow(self) -> float:
+        return PHASES[self.phase]["flow"]
+
+    # -- 法则运行 --------------------------------------------------------
+    def step(self) -> None:
+        """推进一拍。回补为零的相位**存量恒零**（枯竭就是枯竭）。"""
+        if self.regrow <= 0.0:
+            self.stock = 0.0
+            return
+        jitter = self.rng.uniform(-0.2, 0.2) if self.rng is not None else 0.0
+        self.stock = max(0.0, min(CAP, self.stock + self.regrow + jitter))
+
+    def shift_to(self, phase: str) -> None:
+        """相位迁移 = 环境翻转。法则换档，当下的存量也随之骤变。"""
+        if phase not in PHASES:
+            raise ValueError(f"未知相位 {phase!r}")
+        self.phase = phase
+        self.stock = 0.0 if PHASES[phase]["regrow"] <= 0.0 else CAP
+        self.shifts += 1
+
+    def take(self, action: str) -> float:
+        """执行动作，返回**拿到多少**（不给净收益 —— 净收益的口径只有 net_of 一处）。"""
+        spec = ACTIONS[action]
+        if spec["kind"] == "stock":
+            got = min(spec["amount"], self.stock)
+            self.stock -= got
+            return got
+        if spec["kind"] == "flow":
+            return self.flow
+        return 0.0
+
+    def snapshot(self) -> dict:
+        return {"phase": self.phase, "state": self.state,
+                "stock": round(self.stock, 2), "shifts": self.shifts}

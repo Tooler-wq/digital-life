@@ -1,0 +1,122 @@
+# -*- coding: utf-8 -*-
+"""个体 —— 一拍的生命体征。
+
+★★ 本模块不许 import 任何模型 / 网络 / GPU 库（总纲：个体 = 纯 CPU 规则）。
+   `run/infant.py` 的 P1 会当场扫描这句话是否属实。
+
+★ 它不知道"任务""问答""正确"这些词。它只知道三件事：
+    我现在什么处境（state）、我做了什么（action）、我疼不疼（pain）。
+"""
+
+from __future__ import annotations
+
+from route.nerves import Nerves
+from world.actions import ACTIONS, net_of
+
+from .attribution import Attribution
+from .drive import Drive
+from .pain import Pain
+
+
+class Being:
+    def __init__(self, name: str = "个体", *, env, rng, journal=None,
+                 nerves: Nerves | None = None, learn: bool = True) -> None:
+        self.name = name
+        self.env = env
+        self.rng = rng
+        self.journal = journal
+        self.learn = learn                      # False = 拔掉学习（对照实验用）
+        self.nerves = nerves if nerves is not None else Nerves()
+        self.drive = Drive(rng=rng.child("drive"))
+        self.pain = Pain()
+        self.attribution = Attribution()
+
+        self.units = 0                          # 活了多少拍
+        self.punches = 0                        # 被打脸次数
+        self.punch_log: list[dict] = []
+        self.thoughts = 0                       # 慢路径（回头想）次数
+
+    # ------------------------------------------------------------------
+    def tick(self, events, t: int, slow: bool = False) -> dict:
+        # ① 驱力自己漂 —— 活着本身就在消耗，不需要理由
+        self.drive.step()
+
+        # ② 看得见的情境：这是它能看见的全部（情境由法则给，不归它管）
+        state = self.env.state
+
+        # ③ 找哪个：通路账挑一条路（没试过的会被探索）
+        choice = self.nerves.choose(state, self.rng, ACTIONS)
+
+        # ④ 世界执行：后果由法则给，不由它自己宣布
+        got = self.env.take(choice.action)
+        net = net_of(choice.action, got)
+
+        # ⑤ 后果改变驱力
+        self.drive.feed(net)
+
+        # ⑥ 疼（越界即疼，分级，有顶有底）
+        sig = self.pain.sense(self.drive)
+
+        # ⑦ 打脸：经验说"这么做有赚"，实测却亏了
+        punched = (choice.expected is not None
+                   and choice.expected > 0.0 and net < 0.0)
+        if punched:
+            self.punches += 1
+            self.punch_log.append({
+                "t": t, "state": state, "action": choice.action,
+                "expected": round(choice.expected, 2), "net": round(net, 2),
+                "source": choice.source,
+            })
+
+        # ⑧ 归因：如实标注"这次说不说得清"（环境翻脸不算它的账）
+        certain = all(e.modifiable for e in events) if events else True
+        trace = self.attribution.trace(t, state, choice, got, net, sig, certain)
+
+        # ⑨ 改通路 —— 全系统唯一的写入点（S1 之前不碰别的）
+        if self.learn:
+            self.nerves.reinforce(state, choice.action, net)
+
+        # ⑩ 归档
+        self.units += 1
+        if self.journal is not None:
+            self.journal.append("tick", **trace, action=choice.action, punched=punched)
+
+        # ⑪ 慢路径：隔若干拍回头想（总纲 §5.4 ② 的慢疼通道）
+        if slow:
+            self.reflect(t)
+
+        return {
+            "t": t, "state": state, "action": choice.action, "source": choice.source,
+            "expected": choice.expected, "got": got, "net": net,
+            "pain": sig.level, "acute": sig.acute, "chronic": sig.chronic,
+            "punched": punched, "certain": certain,
+        }
+
+    # ------------------------------------------------------------------
+    def reflect(self, t: int) -> dict:
+        """慢路径 —— 回头想（慢疼改策略）。
+
+        ★ S1 里它只做一件真事：如实记下"这段时间疼的走势"。
+          策略层（全败的路否决、长出新通路）是 S2 的 `ledger/lessons.py`。
+          **这里不假装会复盘** —— 一个写死的"自评"如果现在就有，
+          它只是个延迟器，不是思维。
+        """
+        self.thoughts += 1
+        snap = self.pain.snapshot()
+        thought = {
+            "t": t, "state": self.env.state,
+            "pain_streak": snap["streak"], "pain_total": snap["total"],
+            "dominant": self.nerves.dominates(self.env.state),
+        }
+        if self.journal is not None:
+            self.journal.append("think", **thought)
+        return thought
+
+    # ------------------------------------------------------------------
+    def snapshot(self) -> dict:
+        return {
+            "name": self.name, "units": self.units,
+            "punches": self.punches, "thoughts": self.thoughts,
+            "drive": self.drive.snapshot(), "pain": self.pain.snapshot(),
+            "nerves": self.nerves.snapshot(),
+        }
