@@ -10,8 +10,9 @@
 
 from __future__ import annotations
 
+from ledger import Experience, MetaLedger
 from route.nerves import Nerves
-from world.actions import ACTIONS, net_of
+from world.actions import net_of
 
 from .attribution import Attribution
 from .drive import Drive
@@ -20,13 +21,19 @@ from .pain import Pain
 
 class Being:
     def __init__(self, name: str = "个体", *, env, rng, journal=None,
-                 nerves: Nerves | None = None, learn: bool = True) -> None:
+                 nerves: Nerves | None = None, learn: bool = True,
+                 merge_on: bool = True, condition_blind: bool = False) -> None:
         self.name = name
         self.env = env
         self.rng = rng
         self.journal = journal
         self.learn = learn                      # False = 拔掉学习（对照实验用）
+        self.merge_on = merge_on                # False = 拔掉归并（个案留着，不合成元经验）
+        self.condition_blind = condition_blind  # True  = 拔掉“经验带条件”
         self.nerves = nerves if nerves is not None else Nerves()
+        # 它自己长的东西：**账在 ledger，决定在 route**
+        self.experience = Experience(condition_blind=condition_blind)
+        self.meta = MetaLedger()
         self.drive = Drive(rng=rng.child("drive"))
         self.pain = Pain()
         self.attribution = Attribution()
@@ -35,6 +42,7 @@ class Being:
         self.punches = 0                        # 被打脸次数
         self.punch_log: list[dict] = []
         self.thoughts = 0                       # 慢路径（回头想）次数
+        self.meta_used = 0                      # 元经验被拿去做决定的次数
 
     # ------------------------------------------------------------------
     def tick(self, events, t: int, slow: bool = False) -> dict:
@@ -44,8 +52,8 @@ class Being:
         # ② 看得见的情境：这是它能看见的全部（情境由法则给，不归它管）
         state = self.env.state
 
-        # ③ 找哪个：通路账挑一条路（没试过的会被探索）
-        choice = self.nerves.choose(state, self.rng, ACTIONS)
+        # ③ 找哪个：从账里读出该走哪条路（没走过的会被探索）
+        choice = self.nerves.choose(state, self.experience, self.meta, self.rng)
 
         # ④ 世界执行：后果由法则给，不由它自己宣布
         got = self.env.take(choice.action)
@@ -72,9 +80,14 @@ class Being:
         certain = all(e.modifiable for e in events) if events else True
         trace = self.attribution.trace(t, state, choice, got, net, sig, certain)
 
-        # ⑨ 改通路 —— 全系统唯一的写入点（S1 之前不碰别的）
+        # ⑨ 记进账本 —— 全系统唯一的写入点（账只追加）
         if self.learn:
-            self.nerves.reinforce(state, choice.action, net)
+            self.experience.record(state, choice.action, net)
+            if self.merge_on:
+                # 个案攒够异号材料就归并成元经验（1 替 N）
+                self.meta.try_merge(self.experience, choice.action)
+        if choice.source == "meta":
+            self.meta_used += 1
 
         # ⑩ 归档
         self.units += 1
@@ -117,6 +130,8 @@ class Being:
         return {
             "name": self.name, "units": self.units,
             "punches": self.punches, "thoughts": self.thoughts,
+            "meta_used": self.meta_used,
             "drive": self.drive.snapshot(), "pain": self.pain.snapshot(),
-            "nerves": self.nerves.snapshot(),
+            "experience": self.experience.snapshot(),
+            "meta": self.meta.snapshot(),
         }

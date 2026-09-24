@@ -1,0 +1,116 @@
+# -*- coding: utf-8 -*-
+"""元经验 —— 把个案归并成带条件的结论。**质变发生地。**
+
+    触发：同一个动作，在两个情境下的均益**异号**（一个正一个负）
+
+    异号是唯一的判据，而且它必须由**打脸**喂出来：
+    没被新情境打脸过，两个情境的均益就不会分裂，也就没有可归并的材料。
+
+归并做两件事（缺一不可）：
+
+    1. 合成一条**带条件的结论**：「在 rich 上划算，在 lean 上是坑」
+    2. 把那些**个案请进归档** —— 这才是"质变"的实质：
+       1 条替换 N 条，不是把一个桶堆到 N 条
+
+★ 三条边界，全部来自实测（上一轮四臂对照）：
+
+  1. **不是删除，是归档。** 个案从 live 移到 archived，两边都留着。
+  2. **修订不等于重学。** 元经验再被打脸时，只有"情境的符号组合变了"
+     才算一次修订（revisions）—— 否则偶发试探会把修订数刷成噪声。
+  3. **它不产生新信息。** 归并只压缩与抽象，结论的范围不超出个案之和。
+
+⚠️ 它**不做决定**（决定在 `route/nerves.py`），也**不判对错**
+   （对错要外部锚，那是 `organs/gate.py` 的事）。
+"""
+
+from __future__ import annotations
+
+from .experience import ALWAYS, Experience
+
+
+class MetaLedger:
+    def __init__(self, min_states: int = 2) -> None:
+        if min_states < 2:
+            raise ValueError("至少要两个情境才谈得上'条件'")
+        self.min_states = min_states
+        self._book: dict[str, dict] = {}
+        self.retired: list[tuple] = []          # 被归并吸收的个案（归档凭证）
+
+    # -- 归并 ------------------------------------------------------------
+    def try_merge(self, exp: Experience, action: str) -> dict | None:
+        """看看这个动作的材料够不够归并。够就合成元经验，返回它；不够返回 None。"""
+        live = exp.live_of(action)
+        if len(live) < self.min_states:
+            return None                          # 只有一个情境 → 条件还没分化
+
+        means = {s: st["net"] / st["n"] for s, st in live.items()}
+        if not (min(means.values()) < 0.0 < max(means.values())):
+            return None                          # 均益没异号 → 不是元经验的材料
+
+        m = self._book.get(action)
+        if m is None:
+            # 质变发生：无条件的旧结论被"分情境的结论"取代
+            m = {"per_state": {}, "subsumed": 0, "obs": 0,
+                 "revisions": 0, "last_signs": None, "retired_always": 0}
+            self._book[action] = m
+            old = exp.archive((ALWAYS, action))
+            if old is not None:
+                m["retired_always"] = 1
+
+        signs = tuple(sorted((s, means[s] > 0.0) for s in means))
+        if m["last_signs"] is not None and signs != m["last_signs"]:
+            m["revisions"] += 1                  # 元经验被打脸 → 条件被磨
+        m["last_signs"] = signs
+
+        for state in sorted(live):
+            taken = exp.archive((state, action))
+            if taken is None:
+                continue
+            tgt = m["per_state"].setdefault(state, {"n": 0, "net": 0.0})
+            tgt["n"] += taken["n"]
+            tgt["net"] += taken["net"]
+            m["obs"] += taken["n"]
+            m["subsumed"] += 1
+            self.retired.append((state, action, dict(taken)))
+        return m
+
+    # -- 读 --------------------------------------------------------------
+    def view(self, state: str, action: str) -> float | None:
+        m = self._book.get(action)
+        if m is None:
+            return None
+        st = m["per_state"].get(state)
+        if st is None or st["n"] == 0:
+            return None
+        return st["net"] / st["n"]
+
+    def conclusion(self, action: str) -> dict | None:
+        """把它长出来的结论写成一句人话（报告用）。"""
+        m = self._book.get(action)
+        if m is None:
+            return None
+        good = [s for s, st in m["per_state"].items() if st["net"] / max(1, st["n"]) > 0]
+        bad = [s for s, st in m["per_state"].items() if st["net"] / max(1, st["n"]) <= 0]
+        return {
+            "action": action,
+            "per_state": {s: round(st["net"] / max(1, st["n"]), 2) for s, st in m["per_state"].items()},
+            "good": sorted(good), "bad": sorted(bad),
+            "subsumed": m["subsumed"], "obs": m["obs"],
+            "revisions": m["revisions"], "retired_always": m["retired_always"],
+        }
+
+    # -- 观测 ------------------------------------------------------------
+    @property
+    def count(self) -> int:
+        return len(self._book)
+
+    @property
+    def subsumed(self) -> int:
+        return sum(m["subsumed"] for m in self._book.values())
+
+    @property
+    def revisions(self) -> int:
+        return sum(m["revisions"] for m in self._book.values())
+
+    def snapshot(self) -> dict:
+        return {a: self.conclusion(a) for a in self._book}

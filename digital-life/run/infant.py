@@ -58,7 +58,7 @@ SEGMENTS = (
     ("枯竭 barren", 300, 900),
     ("只有存量 stock_only", 900, 1200),
 )
-KERNEL_DIRS = ("core", "world", "being", "route")
+KERNEL_DIRS = ("core", "world", "being", "route", "ledger")
 PROJECT_PKGS = {"core", "world", "being", "route", "ledger", "organs", "voice", "observe", "run"}
 
 
@@ -166,10 +166,20 @@ def report(env, being, bus, journal, rows) -> None:
         print(f"{name:<24}{dominant(rows, lo, hi) or '-':>10}{dist:>34}"
               f"{sum(r['pain'] for r in seg):>10.1f}{sum(1 for r in seg if r['punched']):>8}")
 
-    head("通路账（它自己长出来的东西）")
-    for key, st in being.nerves.snapshot().items():
-        flag = "  ★条件化" if not key.startswith("always/") else "  （无条件）"
-        print(f"  {key:<20} n={st['n']:<5} 均益={st['mean']:+.2f}{flag}")
+    head("经验账（它自己长出来的东西）")
+    for key, st in being.experience.snapshot().items():
+        print(f"  {key:<20} n={st['n']:<5} 均益={st['mean']:+.2f}  {st['tag']}")
+
+    head("元经验（个案归并成的结论 —— 1 替 N）")
+    if not being.meta.count:
+        print("  （还没有归并发生。单情境长不出元经验 —— 这是对的，不是缺陷）")
+    for action, c in being.meta.snapshot().items():
+        per = "  ".join(f"{k}={v:+.2f}" for k, v in sorted(c["per_state"].items()))
+        print(f"  {action}：{per}")
+        print(f"       → 在 {'/'.join(c['good']) or '—'} 上划算；"
+              f"在 {'/'.join(c['bad']) or '—'} 上是坑"
+              f"（吸收个案 {c['subsumed']} 条 / 观测 {c['obs']} 次"
+              f" / 修订 {c['revisions']} 次 / 无条件结论退役 {c['retired_always']} 条）")
 
     head("打脸日志（经验说赚，实测亏了）")
     if not being.punch_log:

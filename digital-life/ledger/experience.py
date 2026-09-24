@@ -1,0 +1,92 @@
+# -*- coding: utf-8 -*-
+"""经验账 —— 在什么情境下，这个动作赚了还是亏了。
+
+两层键：
+
+    (state, action)      条件化的个案  ——「在富足时抢」
+    ("always", action)   无条件偏经验  ——「抢就是好」
+
+后者是"还没被打过脸的旧结论"的住处。它不会主动消失 ——
+只有当某个动作真的在两个情境上分裂了，`MetaLedger` 才会把它请进归档。
+
+★ 两条边界：
+
+  1. **记账用动作净收益**（`world.actions.net_of` 给的），不是余额变化。
+     余额有上下限，吃饱/饿到底会把信号钳成 0，负证据就停止累积了。
+
+  2. **只追加。** `record()` 是唯一写入口；`archive()` 只是把个案
+     从 live 移到 archived —— 归档不等于删除，两边的记录都在。
+
+★ 它不做决定。决定在 `route/nerves.py`（读这张账的人）。
+"""
+
+from __future__ import annotations
+
+ALWAYS = "always"
+
+
+class Experience:
+    def __init__(self, condition_blind: bool = False) -> None:
+        self.condition_blind = condition_blind      # True = 拔掉"经验带条件"这个能力
+        self._live: dict[tuple[str, str], dict] = {}
+        self._archived: list[dict] = []
+
+    # -- 写（唯一入口，只追加）-------------------------------------------
+    def record(self, state: str, action: str, net: float) -> None:
+        keys = [(ALWAYS, action)]
+        if not self.condition_blind:
+            keys.append((state, action))
+        for key in keys:
+            st = self._live.setdefault(key, {"n": 0, "ok": 0, "bad": 0, "net": 0.0})
+            st["n"] += 1
+            st["net"] += net
+            if net > 0:
+                st["ok"] += 1
+            elif net < 0:
+                st["bad"] += 1
+
+    def archive(self, key: tuple[str, str]) -> dict | None:
+        """把一个活跃个案移进归档（归并吸收它时调用）。不是删除。"""
+        st = self._live.pop(key, None)
+        if st is None:
+            return None
+        self._archived.append({"key": key, **st})
+        return st
+
+    # -- 读 --------------------------------------------------------------
+    def view(self, state: str, action: str) -> tuple[float, int, str] | None:
+        """更具体的经验优先：条件化 > 无条件。返回 (均益, 样本数, 来源)。"""
+        if not self.condition_blind:
+            st = self._live.get((state, action))
+            if st and st["n"] > 0:
+                return st["net"] / st["n"], st["n"], "cond"
+        st = self._live.get((ALWAYS, action))
+        if st and st["n"] > 0:
+            return st["net"] / st["n"], st["n"], "always"
+        return None
+
+    def live_of(self, action: str) -> dict[str, dict]:
+        """某个动作在各情境下的活跃个案（不含 unconditional 键）。"""
+        return {s: st for (s, a), st in self._live.items()
+                if a == action and s != ALWAYS and st["n"] > 0}
+
+    def means_of(self, action: str) -> dict[str, float]:
+        return {s: st["net"] / st["n"] for s, st in self.live_of(action).items()}
+
+    # -- 观测 ------------------------------------------------------------
+    @property
+    def live_count(self) -> int:
+        return len(self._live)
+
+    @property
+    def archived_count(self) -> int:
+        return len(self._archived)
+
+    def snapshot(self) -> dict:
+        out = {}
+        for (state, action), st in sorted(self._live.items()):
+            tag = "（无条件）" if state == ALWAYS else "★条件化"
+            out[f"{state}/{action}"] = {
+                "n": st["n"], "mean": round(st["net"] / st["n"], 3), "tag": tag,
+            }
+        return out
