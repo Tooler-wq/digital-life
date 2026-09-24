@@ -192,7 +192,12 @@ def main() -> int:
     d2 = on.experience.archived_count <= on.digest.trigger_at
     d3 = meta_on == meta_off
     d4 = h_on == h_off
-    d5 = off.experience.archived_count > on.experience.archived_count * 3
+    # ★ 先把这两个数固定下来：后面 D7 的收敛循环会改 on 的状态，
+    #   不固定的话 note 显示的是“之后”的值，跟判定对不上。
+    arch_on = on.experience.archived_count
+    arch_off = off.experience.archived_count
+    # “开消化压在阈值内、关消化冲出去了” —— 比“差 3 倍”稳健（短跑也成立）
+    d5 = arch_off > on.digest.trigger_at and arch_on <= on.digest.trigger_at
     d6 = on.experience.live_count == off.experience.live_count
     # 收敛（不是幂等）：保留“还没被结论接管”的原件会让长度略超 keep_recent，
     # 所以得再跑一两轮才停。幂等是错的期望，**收敛**才是真的。
@@ -214,8 +219,8 @@ def main() -> int:
          d3, f"开 {on.meta.count} 条 / 关 {off.meta.count} 条"),
         ("D4 ★★ **逐拍逐字一致**（消化不改行为 —— 结构上就不可能改）",
          d4, f"{len(rows_on):,} 拍全部相同"),
-        ("D5 不减就真会涨（关消化时归档远大于开）",
-         d5, f"开 {on.experience.archived_count} vs 关 {off.experience.archived_count}"),
+        ("D5 不减就真会涨（开消化压在阈值内，关消化冲出去）",
+         d5, f"开 {arch_on} ≤ {on.digest.trigger_at} ／ 关 {arch_off} > {on.digest.trigger_at}"),
         ("D6 活跃个案（决策在读的）一条没动",
          d6, f"{on.experience.live_count} = {off.experience.live_count}"),
         ("D7 消化会**收敛**（不是幂等：保留未接管原件会让它多跑一两轮）",

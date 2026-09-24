@@ -203,6 +203,10 @@ class Being:
         return thought
 
     # ------------------------------------------------------------------
+    def pit_trace_keys(self) -> list[tuple[str, str]]:
+        """踩过坑的痕迹（**只读**，给观测用；与学不学无关）。"""
+        return list(self._pit_trace.keys())
+
     def snapshot(self) -> dict:
         return {
             "name": self.name, "units": self.units,

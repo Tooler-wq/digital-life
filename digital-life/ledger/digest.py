@@ -38,6 +38,10 @@ class Digest:
         self.trigger_at = trigger_at      # 归档攒到这个数就该消化了
         self.runs = 0
         self.dropped = 0
+        # ★ 消化掉过哪些键（只增）—— 这是**经历的痕迹**：
+        #   原件不在了，但"我曾经经历过这件事"这条事实还在。
+        #   它是指纹的一格，也是判"孤儿理由"的依据。
+        self.dropped_keys: set[tuple[str, str]] = set()
 
     def due(self, exp: Experience) -> bool:
         return exp.archived_count >= self.trigger_at
@@ -52,6 +56,7 @@ class Digest:
             if i < cut:
                 if meta.view(state, action) is not None:
                     dropped += 1                 # 结论已被元经验接管 → 原件可以走
+                    self.dropped_keys.add((state, action))
                     continue
                 kept_uncovered += 1              # **还没被接管 → 不许丢**
             kept.append(row)
@@ -79,4 +84,5 @@ class Digest:
 
     def snapshot(self) -> dict:
         return {"runs": self.runs, "dropped": self.dropped,
+                "dropped_keys": len(self.dropped_keys),
                 "keep_recent": self.keep_recent, "trigger_at": self.trigger_at}
