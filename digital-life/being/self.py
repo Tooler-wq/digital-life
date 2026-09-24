@@ -14,7 +14,8 @@ from ledger import Experience, MetaLedger
 from route.index import Index
 from route.nerves import Choice, Nerves
 from route.reflex import ReflexArc
-from world.actions import net_of
+from world.actions import SPEECH, net_of
+from world.echo import answer_of as echo_answer_of
 
 from .attribution import Attribution
 from .drive import Drive
@@ -25,7 +26,7 @@ class Being:
     def __init__(self, name: str = "个体", *, env, rng, journal=None,
                  nerves: Nerves | None = None, learn: bool = True,
                  merge_on: bool = True, condition_blind: bool = False,
-                 reflex_on: bool = False) -> None:
+                 reflex_on: bool = False, voiced: bool = False) -> None:
         self.name = name
         self.env = env
         self.rng = rng
@@ -34,6 +35,7 @@ class Being:
         self.merge_on = merge_on                # False = 拔掉归并（个案留着，不合成元经验）
         self.condition_blind = condition_blind  # True  = 拔掉“经验带条件”
         self.reflex_on = reflex_on              # True  = 开启反射快路径（S3）
+        self.voiced = voiced                    # True  = 会开口（S6：把内在状态说出来）
         self.nerves = nerves if nerves is not None else Nerves()
         # 它自己长的东西：**账在 ledger，决定在 route**
         self.experience = Experience(condition_blind=condition_blind)
@@ -56,14 +58,21 @@ class Being:
         # 踩过坑的痕迹：**与学不学无关** —— 疼的原料不能依赖账本，
         # 否则“永不改”的个体（learn=False）根本没有账，就永远不会疼。
         self._pit_trace: dict[tuple[str, str], int] = {}
+        self.said = 0                           # 开过多少次口
 
     # ------------------------------------------------------------------
     def tick(self, events, t: int, slow: bool = False) -> dict:
         # ① 驱力自己漂 —— 活着本身就在消耗，不需要理由
         self.drive.step()
 
-        # ② 看得见的情境：这是它能看见的全部（情境由法则给，不归它管）
+        # ② 看得见的情境：环境给的 + **它自己现在的样子**
         state = self.env.state
+        hungry_now = self.drive.deficit > 0.0
+        if self.voiced:
+            # ★ 不把自己算进情境，它就无从“把内在状态说出来” ——
+            #   说不出来，是因为看不见。
+            #   （这同时给元经验造了材料：“说真话”在 hungry/full 上必然异号）
+            state = f"{state}#{'hungry' if hungry_now else 'full'}"
 
         # ③ 找哪个：先看这条路熟没熟（快路径），没熟才要想（慢路径）
         direct = None
@@ -81,16 +90,29 @@ class Being:
 
         # ④ 世界执行：后果由法则给，不由它自己宣布
         got, mod = self.env.take(choice.action)
-        net = net_of(choice.action, got, mod)
+        net_act = net_of(choice.action, got, mod)
 
-        # ⑤ 后果改变驱力
+        # ④' 表达 —— 把内在状态说出去。
+        #    ★★ **同一个引擎**：同一本账、同一套疼、同一套元经验（万物皆可经验）——
+        #       不为“表达”另造一套机制。
+        #    ★ 它**不占**生存动作的机会：总纲说“把内在状态说出来”是追加，不是替代。
+        say = None
+        net_say = 0.0
+        if self.voiced:
+            say = self.nerves.choose(state, self.experience, self.meta, self.rng, pool=SPEECH)
+            net_say = echo_answer_of(self.drive, say.action)
+            self.said += 1
+
+        net = net_act + net_say
+
+        # ⑤ 后果改变驱力（说话的回声也算后果）
         self.drive.feed(net)
 
         # ⑥ 疼 —— 不只是“饿不饿”，还看“**改没改**”（§5.4 ⑤）
         #    同一个坑又踩一次 → 过程疼涨；换了路 → 消退；换得更糟 → base 立刻上去
         pit_key = (state, choice.action)
-        in_pit = net < 0.0 and self._pit_trace.get(pit_key, 0) > 0
-        if net < 0.0:
+        in_pit = net_act < 0.0 and self._pit_trace.get(pit_key, 0) > 0
+        if net_act < 0.0:
             self._pit_trace[pit_key] = self._pit_trace.get(pit_key, 0) + 1
         switched = self._prev_action is not None and choice.action != self._prev_action
         sig = self.pain.sense(self.drive, in_pit=in_pit, switched=switched)
@@ -98,7 +120,7 @@ class Being:
 
         # ⑦ 打脸：经验说"这么做有赚"，实测却亏了
         punched = (choice.expected is not None
-                   and choice.expected > 0.0 and net < 0.0)
+                   and choice.expected > 0.0 and net_act < 0.0)
         if punched:
             self.punches += 1
             self.punch_log.append({
@@ -113,10 +135,15 @@ class Being:
 
         # ⑨ 记进账本 —— 全系统唯一的写入点（账只追加）
         if self.learn:
-            self.experience.record(state, choice.action, net)
+            self.experience.record(state, choice.action, net_act)
+            if say is not None:
+                # ★ “说的什么”单独记一笔：否则学到的是“做 + 说”的混合物
+                self.experience.record(state, say.action, net_say)
             if self.merge_on:
                 # 个案攒够异号材料就归并成元经验（1 替 N）
                 self.meta.try_merge(self.experience, choice.action)
+                if say is not None:
+                    self.meta.try_merge(self.experience, say.action)
         if choice.source == "meta":
             self.meta_used += 1
 
@@ -138,6 +165,8 @@ class Being:
         return {
             "t": t, "state": state, "action": choice.action, "source": choice.source,
             "expected": choice.expected, "got": got, "net": net,
+            "say": (say.action if say is not None else None), "net_say": net_say,
+            "hungry": hungry_now,
             "pain": sig.level, "acute": sig.acute, "chronic": sig.chronic,
             "punched": punched, "certain": certain,
         }
@@ -170,7 +199,7 @@ class Being:
         return {
             "name": self.name, "units": self.units,
             "punches": self.punches, "thoughts": self.thoughts,
-            "meta_used": self.meta_used,
+            "meta_used": self.meta_used, "said": self.said,
             "fast_hits": self.fast_hits, "soft_decisions": self.soft_decisions,
             "drive": self.drive.snapshot(), "pain": self.pain.snapshot(),
             "experience": self.experience.snapshot(),

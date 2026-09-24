@@ -55,8 +55,10 @@ class Nerves:
         return None, "explore"
 
     # -- 抉择 ------------------------------------------------------------
-    def choose(self, state: str, exp: Experience, meta: MetaLedger | None, rng) -> Choice:
-        actions = list(ACTIONS)
+    def choose(self, state: str, exp: Experience, meta: MetaLedger | None, rng,
+               pool=None) -> Choice:
+        """从一个池里挑一步。`pool` 默认是生存动作 —— 「说」也只是一种池。"""
+        actions = list(pool if pool is not None else ACTIONS)
         weights = []
         for a in actions:
             mean, _src = self.look(state, a, exp, meta)

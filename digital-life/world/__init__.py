@@ -9,14 +9,16 @@
   它只负责"法则运行"，以及把运行结果如实交给个体。
 """
 
-from .actions import ACTIONS, BASE_METABOLISM, net_of
+from .actions import ACTIONS, BASE_METABOLISM, SPEECH, net_of, spec_of
+from .echo import answer, answer_of
 from .environment import CAP, ENOUGH, PHASES, Environment
 from .event import Event
 from .factory import Factory
 from .weather import WEATHERS, best_actions, hint_of, mod_of
 
 __all__ = [
-    "ACTIONS", "BASE_METABOLISM", "net_of",
+    "ACTIONS", "BASE_METABOLISM", "SPEECH", "net_of", "spec_of",
+    "answer", "answer_of",
     "CAP", "ENOUGH", "PHASES", "Environment",
     "Event", "Factory",
     "WEATHERS", "best_actions", "hint_of", "mod_of",

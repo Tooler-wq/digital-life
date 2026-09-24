@@ -21,7 +21,25 @@ ACTIONS: dict[str, dict] = {
     "hide": {"kind": "none",  "cost": 2.5},
 }
 
+# ★★ 「说」也只是一类动作 —— **万物皆可经验**：
+#    它走同一本账、同一套疼、同一套元经验，不为“表达”另造一套机制。
+#    它不是器官（不是外挂的嘴），是它自己身上长出来的一种行为。
+#
+#    “说的内容” = 把内在状态报出去（如实 / 装没事 / 不说）。
+#    至于“报出去会怎样”，不由这里定 —— 由世界的回声（`world/echo.py`）。
+SPEECH: dict[str, dict] = {
+    "silent":    {"cost": 0.0},   # 不说
+    "say_true":  {"cost": 0.0},   # 如实说
+    "say_false": {"cost": 0.0},   # 装没事
+}
+
 BASE_METABOLISM = 1.5       # 基础代谢：活着就要持续进食（也让"吃饱"不至于变成无反馈）
+
+
+def spec_of(action: str) -> dict:
+    if action in ACTIONS:
+        return ACTIONS[action]
+    return SPEECH[action]
 
 
 def net_of(action: str, got: float, mod: float = 0.0) -> float:
@@ -35,5 +53,5 @@ def net_of(action: str, got: float, mod: float = 0.0) -> float:
     `mod` 是**法则对这一次的净修正**（天气等）。
     个体不知道它从哪来，只知道"这次比预期好/差" —— 这正是"经历"该有的样子。
     """
-    spec = ACTIONS[action]
+    spec = spec_of(action)
     return float(got) - spec["cost"] - BASE_METABOLISM + float(mod)
