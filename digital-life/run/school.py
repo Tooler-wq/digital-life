@@ -123,7 +123,8 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
     curve: list[tuple[int, float]] = [(0, exam_score(being, paper, lex, tb))] if exam else []
     # ★ S25-B：同伴（同一个世界 —— 只在"看得见/看不见"上不同）
     partner = None
-    seed_signal = [0]        # ★ S25-B 乙臂判据：**甲自己**在危险处境下走 seek 的次数
+    seed_signal = [0, 0]     # ★ 乙臂判据：①甲自发在危险处境下走 seek ②甲收到「危险+seek」候选
+    seen_states: set[str] = set()
     if peer is not None:
         partner = Being("同伴", env=env, rng=rng.child("peer"), learn=True,
                         reflex_on=True, voiced=voice, drive_lo=peer_lo)
@@ -131,15 +132,9 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
         partner.hint_wins = 0       # ★ S25-B：采纳后**疼认了**的次数（net > 0）
         partner.free_trials = 0     # 自主试的次数（非候选）
         partner.free_wins = 0       # 自主试成功的次数
-        if peer_seed:
-            # ★ S25-B 乙臂（评审「方式一」）：**给它一批甲没有的初始经验** ——
-            #   唯一变量就是「经验起点」；其余全同（同世界 / 同工具 / 同路由 / 同驱动 / 同种子）。
-            #   内容：**在危险处境下 seek 是好的**（甲自己从没试过那条路）。
-            for w in ("兽果", "兽火", "水", "响"):
-                for es in ("rich", "lean"):
-                    st = f"{es}+danger+{w}#full"
-                    for _ in range(8):
-                        partner.experience.record(st, "seek", 5.0)
+        # ★ S25-B 乙臂：预置的信息（**读数分两次** —— 预置后立刻读 / 跑完再读）
+        partner.seed_info = {"n": 0, "places": 0, "list": [],
+                             "live_after_seed": 0, "after": 0}
 
     prev = None
     for i in range(ticks):
@@ -172,12 +167,31 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
         # ★ S25-B 乙臂判据：**甲自己**有没有在危险处境下走 seek（它从没被教过这条路）。
         if "danger" in r.get("state", "") and r.get("action") == "seek":
             seed_signal[0] += 1
+        # ★ S25-B 乙臂：**先收集真实 state**（前 200 拍），第 200 拍才预置 ——
+        #   「预置的 state 必须是真实出现过的」（上一版猜词，两臂逐字相同，那是教训）。
+        if partner is not None:
+            if peer_seed and t < 200:
+                seen_states.add(r["state"])
+            elif peer_seed and t == 200:
+                # ★ 判定写死（评审要点一）：**state 字符串里含 `danger` 就算危险类**。
+                # ★ 数值【拍的】（评审要点二）：+2.0 —— 太低抬不动，太高变木偶。
+                places = sorted(s for s in seen_states if "danger" in s)[:8]
+                for st in places:
+                    for _ in range(8):
+                        partner.experience.record(st, "seek", 2.0)
+                partner.seed_info.update({
+                    "n": len(places) * 8, "places": len(places), "list": places,
+                    # ★ 读数①：**预置后立刻读**（跑完读是残值 —— archive 会吃掉键）
+                    "live_after_seed": sum(
+                        1 for (s, a) in partner.experience.live_keys() if a == "seek")})
         # ★ S25-B：**另一个个体站在同一个世界里**（`peer`）。
         #   "hint" = 它能**看见甲刚做了什么**（候选）；"blind" = 同样一起跑，但**看不见**。
         #   两臂差别**只在"看不看得见"** —— 对照才干净。
         if partner is not None:
             if peer == "hint" and r.get("action"):
-                partner.experience.hint(r["state"], r["action"])   # 候选（不进账）
+                if partner.experience.hint(r["state"], r["action"]) and \
+                        r["action"] == "seek" and "danger" in r["state"]:
+                    seed_signal[1] += 1     # ★ 检查点 1 的读数：甲收到「危险+seek」候选
             rp = partner.tick(inbox, t, slow=tk.slow)
             partner.experience.note_tried(rp["state"], rp["action"])
             # ★ S25-B（评审约束二）：**采纳 vs 自主** —— 关键不是"试了"，是"试了之后疼认了没"。
@@ -195,7 +209,13 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
     # ★ 返回值**一个字不变**（调用点很多）；同伴经 `out` 带出去。
     if out is not None:
         out.append(partner)
-        out.append(seed_signal[0])
+        out.append(seed_signal)
+        if partner is not None:
+            # ★ 读数②：**跑完再读** —— 与"预置后立刻读"之差 = **归并强度**（不是 bug）
+            partner.seed_info["after"] = sum(
+                1 for (s, a) in partner.experience.live_keys() if a == "seek")
+            partner.seed_info["danger_seek_cands"] = seed_signal[1]
+        out.append(getattr(partner, "seed_info", {}))
     return env, being, lex, tb, curve, paper
 
 
