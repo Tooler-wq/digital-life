@@ -35,6 +35,18 @@ class Choice(NamedTuple):
     source: str                 # meta / cond / always / explore
 
 
+def _is_coarser_than_factor(key: str) -> bool:
+    """阶梯给的这一级，是不是**比「因子层」更粗**？（S24 阶段一）
+
+    ★ 为什么这么判（评审失败点 4：两层**不并列，是嵌套**）：
+        字层 `rich+calm+兽*`（3 段）比因子层**更细** → 它说了算；
+        天气层 `rich+calm`（2 段）比因子层**更粗**（因子含「状态 + 天气」）→ 让因子来争。
+    """
+    if key == ALWAYS:
+        return True
+    return len(key.split("#", 1)[0].split("+")) <= 2
+
+
 class Nerves:
     def __init__(self, explore: float = EXPLORE, dead: float = DEAD,
                  base: float = BASE) -> None:
@@ -57,6 +69,15 @@ class Nerves:
         v = exp.view(state, action)
         if v is not None:
             mean, _n, key = v
+            # ★ S24 阶段一：因子层该排在「**字层之后、天气层之前**」
+            #   （评审失败点 4：字层比因子层更细，两层**不并列，是嵌套**）。
+            #   所以：阶梯给的若是**比因子更粗**的那几级（天气 / 档位 / always），
+            #   就让**因子抽象来争**；若给的是个案 / 同类词 / 字层（比因子细），就照用。
+            #   ⚠️ 这条**不是兜底** —— 兜底（只在全空时才问）实测几乎不发生：`always` 永远有账。
+            if meta is not None and _is_coarser_than_factor(key):
+                got = meta.view_abstract(state, action)
+                if got is not None:
+                    return got, "abstract"
             if key == state:
                 src = "cond"                    # 这个情境自己的经验
             elif key == ALWAYS:
@@ -64,10 +85,6 @@ class Nerves:
             else:
                 src = f"借:{key}"               # ★ 细的样本不够，退到粗的近亲那儿借的
             return mean, src
-        # ★ S24 阶段一：**模式 C —— 抽象独立作答**。
-        #   ⚠️ 位置是写死的：**只在下层（个案 / 阶梯 / 字层）全空之后**才问它
-        #      （评审原话："模式 C 只在下层完全空白时触发"）。
-        #      放到前面过一次 —— meta 总有值 → 字层被绕过 → 基线 80% 掉到 40%。
         if meta is not None:
             got = meta.view_abstract(state, action)
             if got is not None:

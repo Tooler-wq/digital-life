@@ -29,28 +29,28 @@ ALWAYS = "always"
 
 @lru_cache(maxsize=4096)
 def factor_of(state: str) -> str:
-    """情境的**因子**（S24）：把「它自己的状态」和「天气」提出来 —— **不含词**。
+    """情境的**因子**（S24）：把「档位 + 它自己的状态 + 天气」提出来 —— **不含词**。
 
-        rich+calm+兽果#full      → full
-        rich+danger+兽果#hungry  → hungry+danger
-        rich+calm+兽果           → any      （没有状态条件 → 谈不上一类）
+        rich+calm+兽果#full      → rich+calm+full
+        rich+danger+兽果#hungry  → rich+danger+hungry
+        rich+calm+兽果           → rich+calm
+        （前两段是档位 + 天气，第三段是词 → **词不进因子**，那是 S23 字层的活）
 
-    ★★ 这是「情境的**类别**」（`MetaLedger._book` 的第二个键），**不是第二个字层**：
-       字层（S23）分的是**词**（`兽*`）；因子分的是**条件**（`hungry+danger`）——
-       两者正交：一个管「东西像不像」，一个管「处境像不像」。
+    ★★ 为什么**含档位**（【实测定的】，不是拍的）：
+       第一版只取「状态 + 天气」（`hungry+danger`），实测**比天气层还差**（−3%）——
+       因为那样会把 `rich` 和 `lean` 混成一类，而档位是大不相同的处境
+       （S23 实测：`rich+bounty+兽*` 的 grab +4.2，而 `lean` 那一侧常常是坑）。
+       含档位之后，因子**严格比 `rich+calm` 细**（多了状态），
+       「字层 > 因子层 > 天气层」这个**嵌套**才真的成立（评审失败点 4）。
 
     ★ 只从 `state` 提取**一次**，绝不从 factor 再提取 —— **禁自我级联**
       （旧架构的血：`legacy/README-v1.md` §25.2 放行共同词会一小时裂出 12 个**碎桶**）。
     """
     core, _, flag = state.partition("#")
     parts = core.split("+")
-    weather = parts[1] if len(parts) > 1 else ""
-    bits = []
+    bits = parts[:-1] if len(parts) > 1 else []      # 去掉最后一段（词）
     if flag:
         bits.append(flag)
-    if weather and weather != "calm":
-        # 【拍的】把 calm 当「无威胁」而省略 —— 可拔（改这一行即可，判据会说话）
-        bits.append(weather)
     return "+".join(bits) if bits else "any"
 
 
