@@ -117,6 +117,13 @@ class Nerves:
                 weights.append(self.explore)
             else:
                 weights.append(self.base + mean)
+            # ★ S25-B：**别人提过的候选**值得一试（"原来还能这样做"）。
+            #   只抬到 `explore`：**候选不是结论** —— 它不直接改行为，只留一条试的路。
+            #   ⚠️ 必须**直接盖**（不能 `max(weights[-1], explore)`）——
+            #      因为"明确亏"的 `dead` 权重比 `explore` 大，`max` 抬不动它
+            #      （实测：那样两臂输出**逐字相同**，候选等于没给）。
+            if exp.is_hinted(state, a) and weights[-1] < self.explore:
+                weights[-1] = self.explore
         action = rng.weighted(actions, weights)
         mean, src = self.look(state, action, exp, meta)
         # ★ S25：这一拍是不是**它自愿试的**？

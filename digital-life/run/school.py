@@ -98,7 +98,8 @@ def exam_score(being, exam, lex, toolbox=None) -> float:
 def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
          organs: bool = True, voice: bool = True, exam: bool = True,
          char_level: bool = False, factor_on: bool = False,
-         revalue_on: bool = False):
+         revalue_on: bool = False, peer: str | None = None,
+         out: list | None = None):
     rng = Rand(seed)
     lex = Lexicon(rng.child("lexicon"))
     env = Environment(phase=PHASE_CYCLE[0], rng=rng.child("env"), lexicon=lex)
@@ -119,6 +120,11 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
 
     paper = make_exam(lex) if exam else []
     curve: list[tuple[int, float]] = [(0, exam_score(being, paper, lex, tb))] if exam else []
+    # ★ S25-B：同伴（同一个世界 —— 只在"看得见/看不见"上不同）
+    partner = None
+    if peer is not None:
+        partner = Being("同伴", env=env, rng=rng.child("peer"), learn=True,
+                        reflex_on=True, voiced=voice)
 
     prev = None
     for i in range(ticks):
@@ -147,10 +153,21 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
         for ev in events:
             bus.publish("world.event", ev)
         env.step()
-        being.tick(inbox, t, slow=tk.slow)
+        r = being.tick(inbox, t, slow=tk.slow)
+        # ★ S25-B：**另一个个体站在同一个世界里**（`peer`）。
+        #   "hint" = 它能**看见甲刚做了什么**（候选）；"blind" = 同样一起跑，但**看不见**。
+        #   两臂差别**只在"看不看得见"** —— 对照才干净。
+        if partner is not None:
+            if peer == "hint" and r.get("action"):
+                partner.experience.hint(r["state"], r["action"])   # 候选（不进账）
+            rp = partner.tick(inbox, t, slow=tk.slow)
+            partner.experience.note_tried(rp["state"], rp["action"])
 
         if exam and t > 0 and t % EXAM_EVERY == 0:
             curve.append((t, exam_score(being, paper, lex, tb)))
+    # ★ 返回值**一个字不变**（调用点很多）；同伴经 `out` 带出去。
+    if out is not None:
+        out.append(partner)
     return env, being, lex, tb, curve, paper
 
 

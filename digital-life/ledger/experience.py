@@ -147,6 +147,45 @@ class Experience:
         #   （O(全账)，而账每拍都在变）→ 那正是长跑越跑越慢的来源之一。
         self._by_state: dict[str, set[str]] = {}
         self.digested = 0        # 被消化掉多少条（只增：历史不丢，只是不占地方了）
+        # ★ S25-B：**别人提过的候选**（不是经验，是候选）——
+        #   纪律一（评审原话）：**看别人给的是「候选」，不是「结论」** → 只抬权重，**不进账**。
+        #   纪律二：**看别人之后必须自己试** → 试了才有后果，后果才进账。
+        self._hints: dict[str, set[str]] = {}
+        self._hints_tried: set[tuple[str, str]] = set()   # 哪些候选**它自己真去试了**（纪律二）
+        self.hints_got = 0       # 收到过多少条候选
+        self.hints_used = 0      # 其中有多少**个候选**被它自己试过（去重的可观测读数）
+
+    # -- 候选（★ S25-B：看别人）------------------------------------------
+    def hint(self, state: str, action: str) -> bool:
+        """别人提过「这个情境下可以这么做」→ 记为**候选**（**不是**结论）。
+
+        ★★ 三条纪律（评审原话）：
+            ① **候选不是结论**：它**不进账**（账只由自己撞出来的后果写），
+               只让这个动作**值得一试** → 于是「原来还能这样做」有了入口。
+            ② **必须自己试**：试了才有后果，后果才进账（`record` 只由 tick 触发）。
+            ③ **疼说了算**：别人说好不算数 —— 它试了亏了就是亏了。
+        ★ 为什么只抬到 `explore`、不直接选：**别人无偏，但不等于正确** ——
+          「干净的信息来源」≠「正确的知识」（评审这句话是本机制的全部分寸）。
+        """
+        grp = self._hints.get(state)
+        if grp is None:
+            grp = self._hints[state] = set()
+        if action in grp:
+            return False
+        grp.add(action)
+        self.hints_got += 1
+        return True
+
+    def is_hinted(self, state: str, action: str) -> bool:
+        """这个情境下，这个动作是**别人提过的候选**吗？（只影响权重，不改账）"""
+        return action in self._hints.get(state, ())
+
+    def note_tried(self, state: str, action: str) -> None:
+        """记下「这个候选它**自己真去试了**」（纪律二：必须自己试）——去重计数。"""
+        if action in self._hints.get(state, ()):
+            if (state, action) not in self._hints_tried:
+                self._hints_tried.add((state, action))
+                self.hints_used += 1
 
     # -- 写（唯一入口，只追加）-------------------------------------------
     def record(self, state: str, action: str, net: float,
