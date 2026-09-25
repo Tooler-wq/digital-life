@@ -100,7 +100,8 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
          char_level: bool = False, factor_on: bool = False,
          revalue_on: bool = False, peer: str | None = None,
          out: list | None = None, peer_lo: float | None = None,
-         peer_seed: bool = False, merge_on: bool = True):
+         peer_seed: bool = False, merge_on: bool = True,
+         extract_on: bool = False):
     rng = Rand(seed)
     lex = Lexicon(rng.child("lexicon"))
     env = Environment(phase=PHASE_CYCLE[0], rng=rng.child("env"), lexicon=lex)
@@ -110,7 +111,7 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
     being = Being("个体", env=env, rng=rng.child("being"), journal=journal,
                   reflex_on=True, voiced=voice, learn=learn, merge_on=merge_on,
                   char_level=char_level, factor_on=factor_on,
-                  revalue_on=revalue_on)   # ★ S23 / S24 / S25（默认都关）
+                  revalue_on=revalue_on, extract_on=extract_on)   # ★ S23 / S24 / S25 / S29
     tb = default_toolbox() if organs else None
     clock = Clock(slow_every=10)
     word_rng = rng.child("words")

@@ -91,6 +91,7 @@ def readings(being) -> dict:
         "cases": exp.live_count,                                      # ② 个案层
         "chars": sum(1 for (s, _a) in keys if s.endswith("*")),       # ③ 字层
         "meta": being.meta.count,                                     # ③ 元经验
+        "conds": len(getattr(being.meta, "_cond_root", {})),          # ★ S29 条件树
         "states": len({s for (s, _a) in keys if not s.endswith("*")}),
     }
 
@@ -99,6 +100,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--ticks", type=int, default=0)
+    ap.add_argument("--extract", action="store_true",
+                    help="★ S29：用「提」取代「搬」（默认关 —— 关着时与现状逐字相同）")
     args = ap.parse_args()
 
     hr()
@@ -110,15 +113,15 @@ def main() -> int:
     scales = (args.ticks,) if args.ticks else SCALES
     head(f"① 三条读数（seed={args.seed}）")
     print(f"  {'拍数':>10}{'① 路由':>9}{'② 个案层':>10}{'② 情境':>9}"
-          f"{'③ 字层':>9}{'③ 元经验':>10}")
+          f"{'③ 字层':>9}{'③ 元经验':>10}{'★ 条件树':>10}")
     rows = []
     for n in scales:
         _env, being, _lex, _tb, _curve, _paper = school.live(
-            seed=args.seed, ticks=n, char_level=True)
+            seed=args.seed, ticks=n, char_level=True, extract_on=args.extract)
         r = readings(being)
         rows.append((n, r))
         print(f"  {n:>10,}{r['route']:>9}{r['cases']:>10}{r['states']:>9}"
-              f"{r['chars']:>9}{r['meta']:>10}")
+              f"{r['chars']:>9}{r['meta']:>10}{r['conds']:>10}")
 
     head("② 判据（两条**同时**成立才算数）")
     if len(rows) < 2:

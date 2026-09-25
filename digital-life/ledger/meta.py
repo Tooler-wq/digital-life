@@ -30,11 +30,19 @@ from .experience import ALWAYS, Experience, factor_of
 
 
 class MetaLedger:
-    def __init__(self, min_states: int = MIN_STATES, factor_on: bool = False) -> None:
+    def __init__(self, min_states: int = MIN_STATES, factor_on: bool = False,
+                 extract_on: bool = False) -> None:
         if min_states < 2:
             raise ValueError("至少要两个情境才谈得上'条件'")
         self.min_states = min_states
         self.factor_on = factor_on              # ★ S24：要不要按「情境的因子」分门别类
+        # ★ S29：**用「提」取代「搬」** —— 开了之后：
+        #   · `try_merge` **不再把个案搬进 `_book`**，降级成「触发 `extract` 的调度器」；
+        #   · `_book` **只由 `extract` 写**（钉子一：两套写同一张表迟早打架）；
+        #   · `_live` **不扫空** → 递归拆分才有原料。
+        #   ⚠️ 决策（`view`）**一个字不动**（钉子三）——那是下一刀。
+        self.extract_on = extract_on
+        self._cond_root: dict = {}     # 提出来的**条件树**（开关关着时永远是空的）
         # ★ S24 阶段一：抽象层的**使用计数**（台子要量「模式 C 使用率」）
         self.mode_exact = 0        # ① 精确命中（那个 state 自己被归并过 → 实证，不打折）
         self.mode_abstract = 0     # ③ 抽象独立作答（那个 state 没被归并过 → 用类别的汇总）
@@ -63,6 +71,15 @@ class MetaLedger:
         #   只是不必先把那份 O(情境数) 的 dict 建出来再丢掉。
         if exp.states_of(action) < self.min_states:
             return None
+        if self.extract_on:
+            # ★ S29：**降级为调度器** —— 不再搬，只**读**账提条件（钉子一）。
+            #   个案留在 `_live` 原地（钉子：不扫空）→ 递归拆分永远有原料。
+            from .extract import harvest
+            root = harvest(exp, action)
+            if root is None or not root.kids:
+                return None
+            self._cond_root[action] = root
+            return None                 # 不给调用方「元经验 dict」——条件树在 `_cond_root` 里
         if not exp.crossed(action):
             return None
         live = exp.live_of(action)

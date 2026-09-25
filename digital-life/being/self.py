@@ -34,7 +34,7 @@ class Being:
                  min_samples: int = MIN_SAMPLES, coarse_decay: float = COARSE_DECAY,
                  solidify_every: int = SOLIDIFY_EVERY, char_level: bool = False,
                  factor_on: bool = False, revalue_on: bool = False,
-                 drive_lo: float | None = None) -> None:
+                 drive_lo: float | None = None, extract_on: bool = False) -> None:
         self.name = name
         self.env = env
         self.rng = rng
@@ -54,7 +54,7 @@ class Being:
                                      min_samples=min_samples, coarse_decay=coarse_decay,
                                      char_level=char_level, revalue_on=revalue_on)
         self.solidify_every = solidify_every
-        self.meta = MetaLedger(factor_on=factor_on)   # ★ S24（默认关 → 行为逐字不变）
+        self.meta = MetaLedger(factor_on=factor_on, extract_on=extract_on)   # ★ S24 / S29
         self.digest = Digest()
         self.last_digest: dict | None = None
         self.claims = ClaimLedger()             # 说法账（谁说过什么）
