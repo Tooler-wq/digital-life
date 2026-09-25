@@ -30,8 +30,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from ledger import ALWAYS, Experience
+from ledger import Experience
 from world.actions import ACTIONS
+
+ACTION_SET = frozenset(ACTIONS)      # 给 build_all 筛"有生存动作个案的情境"用
 
 
 @dataclass
@@ -121,17 +123,30 @@ class ReflexArc:
         return None
 
     def build_all(self, exp: Experience) -> int:
-        """把所有够门槛的情境都过一遍，返回**新凝出来的**条数。
+        """把**账动过的**情境过一遍，返回**新凝出来的**条数。
 
         ⚠️ 为什么要有这个（整合时长跑暴露的）：
             `build(state, exp)` 只看**当下这一个**情境。情境只有两三种时没毛病，
             可整合之后情境上百种 —— 慢拍恰巧碰上"样本够"的那个情境的概率极低，
             于是**一条也凝不出来**（实测：108 种情境样本够门槛，凝固 0 条）。
             慢路径本来就是"事后回头想"，那就该**把该想的都想一遍**。
+
+        ★ S17：但"都想一遍"不等于"每轮把全部情境**重新枚举**一遍"。原来这里
+          `live_keys()` 会先分配出**整本账的键列表**（情境上万时就是上万个元组），
+          再集合推导、再排序 —— 纯浪费的 O(全账) 分配。
+          改成直接用账本**已经维护好的** `by_state()`（情境 → 动作集合），
+          只筛"有生存动作个案的情境"，内容与原来那条推导**完全一样**。
+
+        ⚠️⚠️ 一个试过但**不成立**的省法（血教训 14）：只看"这一轮账动过的情境"。
+           听起来很对（凝固的输入只有该情境的账），但**漏了两件事**：
+             ① `build()` 有副作用 —— 冷却中的情境每被调一次就递减一拍；
+             ② 更致命的是 `view()` 会**借 ALWAYS 层**（细层样本不够时回退），
+                而 ALWAYS 层是**跨情境共享**的、每拍都在变 ——
+                所以"这个情境没动过"根本**不能**推出"它的答案没变"。
+           实测：7 个台子当场出真差异。→ 这条不省了。
         """
         before = self.count
-        for state in sorted({s for (s, a) in exp.live_keys()
-                             if s != ALWAYS and a in ACTIONS}):
+        for state in sorted(s for s, acts in exp.by_state().items() if acts & ACTION_SET):
             self.build(state, exp)
         return self.count - before
 

@@ -219,6 +219,16 @@ class Experience:
     def live_keys(self) -> list[tuple[str, str]]:
         return list(self._live.keys())
 
+    def case(self, state: str, action: str) -> dict | None:
+        """（**只读**）某个个案的原始记录，没有就 None。
+
+        ★ 给验收台的口：要看"这个情境自己攒够样本没有"（细层）、
+          或者"粗层的原始均益是多少"，直接读个案 —— 不必（也不该）
+          去摸 `_live` 这种内部结构（台子摸私有字段，账本结构改一次就崩一次）。
+        ⚠️ 返回的是**账本内部的 dict**，只许看，不许改。
+        """
+        return self._live.get((state, action))
+
     def by_state(self) -> dict[str, set[str]]:
         """情境 → 该情境下有活跃个案的动作集合（**只读**：别改这个 dict，更别改里面的 set）。
 
@@ -227,12 +237,6 @@ class Experience:
           只是不再每拍重算一遍（账每拍都在变 → 那条路径就是长跑变慢的来源之一）。
         """
         return self._by_state
-
-    def live_items(self) -> list[tuple[tuple[str, str], dict]]:
-        return list(self._live.items())
-
-    def means_of(self, action: str) -> dict[str, float]:
-        return {s: st["net"] / st["n"] for s, st in self.live_of(action).items()}
 
     # -- 观测 ------------------------------------------------------------
     @property

@@ -128,7 +128,7 @@ def thin_states(being) -> tuple[int, int]:
     all_states = set(states)
     thin = 0
     for s in all_states:
-        if any((being.experience._live.get((s, a), {}).get("n", 0) or 0) < 8 for a in ACTIONS):
+        if any((being.experience.case(s, a) or {}).get("n", 0) < 8 for a in ACTIONS):
             thin += 1
     return len(all_states), thin
 
@@ -177,7 +177,7 @@ def main() -> int:
     for _ in range(20):
         demo.record("rich+calm", "grab", 5.0)                # 粗层样本够
     v = demo.view("rich+calm+兽果#full", "grab")
-    raw = demo._live[("rich+calm", "grab")]
+    raw = demo.case("rich+calm", "grab")
     raw_mean = raw["net"] / raw["n"]
     print(f"    细层（rich+calm+兽果#full）只有 2 次样本 → 不够直接用")
     print(f"    退到粗层（rich+calm）：原始均益 {raw_mean:+.3f} × 0.85 × 0.85 "
