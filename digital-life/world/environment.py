@@ -39,7 +39,7 @@ PHASES: dict[str, dict] = {
 
 class Environment:
     def __init__(self, phase: str = "abundant", rng=None, weather: str = "calm",
-                 word: str = "", lexicon=None) -> None:
+                 word: str = "", lexicon=None, heads: int = 1) -> None:
         if phase not in PHASES:
             raise ValueError(f"未知相位 {phase!r}；可选 {sorted(PHASES)}")
         if weather not in WEATHERS:
@@ -47,8 +47,17 @@ class Environment:
         if not ENOUGH < CAP:
             raise ValueError("ENOUGH 必须小于 CAP，否则情境永远是 lean")
         self._check_balance()
+        # ★ S20：世界可以站着**不止一个人**（默认 1 —— 现状一字不变）。
+        #   池子与回补**按人头一起放大**：这样每个人的处境统计上与"独处"一致，
+        #   不会因为"两个人抢"就让富足情境自己塌成枯竭（那是血教训①）。
+        #   而**竞争仍然真实** —— 池子是共享的、先到先得，谁抢走了就是谁抢走了；
+        #   更真实的互动来自"叫词改的是**世界的**当下词"（S14）：一个人叫来的东西，
+        #   另一个也得面对。
+        self.heads = max(1, int(heads))
+        self.cap = CAP * self.heads
+        self.enough = ENOUGH * self.heads
         self.phase = phase
-        self.stock = CAP
+        self.stock = self.cap
         self.weather = weather
         self.word = word            # 当下这个"新东西"叫什么（空 = 还没接词）
         # 词表：不传就是静态表（S1–S6 的行为不变）；传了就是一个**会生字的**词表
@@ -82,7 +91,7 @@ class Environment:
     @property
     def env_state(self) -> str:
         """环境档位（只看存量）。"""
-        return "rich" if self.stock >= ENOUGH else "lean"
+        return "rich" if self.stock >= self.enough else "lean"
 
     @property
     def state(self) -> str:
@@ -106,7 +115,7 @@ class Environment:
 
     @property
     def regrow(self) -> float:
-        return PHASES[self.phase]["regrow"]
+        return PHASES[self.phase]["regrow"] * self.heads
 
     @property
     def flow(self) -> float:
@@ -119,14 +128,14 @@ class Environment:
             self.stock = 0.0
             return
         jitter = self.rng.uniform(-0.2, 0.2) if self.rng is not None else 0.0
-        self.stock = max(0.0, min(CAP, self.stock + self.regrow + jitter))
+        self.stock = max(0.0, min(self.cap, self.stock + self.regrow + jitter))
 
     def shift_to(self, phase: str) -> None:
         """相位迁移 = 环境翻转。法则换档，当下的存量也随之骤变。"""
         if phase not in PHASES:
             raise ValueError(f"未知相位 {phase!r}")
         self.phase = phase
-        self.stock = 0.0 if PHASES[phase]["regrow"] <= 0.0 else CAP
+        self.stock = 0.0 if PHASES[phase]["regrow"] <= 0.0 else self.cap
         self.shifts += 1
 
     def shift_weather(self, weather: str) -> None:
