@@ -111,7 +111,9 @@ def main() -> int:
             continue
         old = st["net"] / st["n"]
         new = st["wnet"] / st["w"]
-        if (old > 0) != (new > 0) and old != 0 and st["n"] > 50:
+        # ⚠️ 必须**严格异号**（`a * b < 0`）—— 用 `(old > 0) != (new > 0)` 会把
+        #    「加权恰好为 0」误报成"符号改了"（实测：那样印出来的样本大半是假的）。
+        if old * new < 0 and st["n"] > 50:
             print(f"  {state} ⊕ {action}")
             print(f"      累计 {old:+.2f}（n={st['n']}）　→　加权 {new:+.2f}　**符号改了**")
             shown += 1

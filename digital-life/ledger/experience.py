@@ -188,8 +188,9 @@ class Experience:
                 #   账仍是只追加：`w` / `wnet` 只增，一个字不删。
                 st["w"] = st.get("w", 0.0) + 1.0
                 st["wnet"] = st.get("wnet", 0.0) + net
-                # 翻案：干净证据的符号与全部证据的符号不同 → 旧结论是偏差造成的
-                if st["w"] >= REVALUE_MIN_FRESH and _sign(st["wnet"]) != _sign(st["net"]):
+                # 翻案：干净证据与全部证据**严格异号**（一正一负）→ 旧结论是偏差造成的
+                if (st["w"] >= REVALUE_MIN_FRESH
+                        and _sign(st["wnet"]) * _sign(st["net"]) < 0):
                     self.revalues += 1
             if net > 0:
                 st["ok"] += 1
@@ -308,6 +309,21 @@ class Experience:
             return mean * (self.coarse_decay ** i), st["n"], src
         return None
 
+    def doubtful(self, state: str, action: str) -> bool:
+        """★ S25：**我可能错了** —— 这个结论值不值得再试一次？
+
+        判据（只对开着 `revalue_on` 的账）：**自愿试过的那些**（干净、无偏）
+        与**全部证据**（含选择偏差）**异号**，且干净样本够。
+        → 这时「亏」很可能是「**我避开它 → 只剩躲不掉的失败**」造成的，
+          不该一票否决 —— **探索权要保留**（评审失败点 3 的对策）。
+        """
+        if not self.revalue_on:
+            return False
+        st = self._live.get((state, action))
+        if st is None or st.get("w", 0.0) < REVALUE_MIN_FRESH:
+            return False
+        return _sign(st["wnet"]) * _sign(st["net"]) < 0   # **严格异号**（一正一负，排除 0）
+
     def mean_of(self, st: dict) -> float:
         """读一个（组）个案：默认用**累计**；`revalue_on` 时让**干净证据**说话（S25）。
 
@@ -317,7 +333,9 @@ class Experience:
           → 两者**异号**时以**干净证据**为准 = **翻案**（旧结论是偏差造成的）。
         """
         if self.revalue_on and st.get("w", 0.0) >= REVALUE_MIN_FRESH:
-            if _sign(st["wnet"]) != _sign(st["net"]):
+            # ⚠️ 必须是**严格异号**（`a * b < 0`）—— 用 `_sign(a) != _sign(b)` 会把
+            #    「加权恰好为 0」误判成"异号"（实测：那样翻案 2347 次，大半是假的）。
+            if _sign(st["wnet"]) * _sign(st["net"]) < 0:
                 return st["wnet"] / st["w"]
         return st["net"] / st["n"]
 

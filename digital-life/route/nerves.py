@@ -32,7 +32,8 @@ ALWAYS = "always"
 class Choice(NamedTuple):
     action: str
     expected: float | None      # 这条路的期望收益；None = 从没走过
-    source: str                 # meta / cond / always / explore
+    source: str                 # **账的来源**：meta / cond / always / abstract / explore / 借:…
+    explored: bool = False      # ★ S25：这一拍是不是**它自愿试的**（→ 证据无偏）
 
 
 def _is_coarser_than_factor(key: str) -> bool:
@@ -102,7 +103,14 @@ class Nerves:
             if mean is None:
                 weights.append(self.explore)
             elif mean < 0.0:
-                weights.append(self.dead)      # 明确亏 → 一票否决（刚性）
+                # ★ S25：**低置信时保留探索权** —— 若这个动作的「自愿试过的」（干净）
+                #   与「全部证据」异号，说明这个"亏"很可能是**选择偏差**造成的
+                #   （我避开它 → 还会去试的场合只剩"躲不掉的失败"）。
+                #   那就不一票否决 —— 留一条试的路，否则**永远发现不了"原来还能这样做"**。
+                if exp.doubtful(state, a):
+                    weights.append(self.explore)
+                else:
+                    weights.append(self.dead)  # 明确亏 → 一票否决（刚性）
             elif mean == 0.0:
                 # ★ “不好不坏”≠“被否决”：一半对一半错的路**还值得再试**。
                 #   跟它并列的若全是明确亏的，它就必须能胜出。
@@ -111,11 +119,17 @@ class Nerves:
                 weights.append(self.base + mean)
         action = rng.weighted(actions, weights)
         mean, src = self.look(state, action, exp, meta)
+        # ★ S25：这一拍是不是**它自愿试的**？
+        #   ⚠️ 看 `src` **判不出来** —— `src` 说的是「账里有没有料」（"cond"/"meta"/…），
+        #      不是「我怎么被选中的」。真正的判据是**选中它的那一刻算什么权重**：
+        #      没料 / 恰好平 /（明确亏但"我可能错了"）→ 都算**自愿试**，那份证据是无偏的。
+        explored = (mean is None or mean == 0.0
+                    or (mean < 0.0 and exp.doubtful(state, action)))
         row = self._picked.get(state)
         if row is None:
             row = self._picked[state] = {}
         row[action] = row.get(action, 0) + 1
-        return Choice(action=action, expected=mean, source=src)
+        return Choice(action=action, expected=mean, source=src, explored=explored)
 
     def dominates(self, state: str) -> str | None:
         """这个情境下它当下最常选什么（报告用，不参与决策）。"""
