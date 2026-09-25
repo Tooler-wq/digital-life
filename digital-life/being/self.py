@@ -117,6 +117,23 @@ class Being:
         self._seen_words = [w] + [x for x in self._seen_words if x != w]
         del self._seen_words[self.call_pool_size:]
 
+    def _reference_value(self, state: str):
+        """★ S44（评审修法）：参照 = **该情境下所有动作的期望均值** —— 不带随机性。
+
+        ★ 为什么**不用 argmax**（上一版的错）：`ref = argmax` → `delta = v(choice) − v(ref)`
+          **恒 ≤ 0** → verdict 永远是 −1（实测三种策略对错比**全是 0%** ——
+          那是**公式决定的**，不是学出来的）✗
+        ★ 为什么**不用"抽一次 plain"**：`plain` 本身是**加权随机**的，抽一次只是它的一个样本 →
+          **参照系会漂、引入新噪声** ✗
+        ★ 全动作平均：**确定性**（不碰 `rng`、不位移序列）+ **delta 正负都有意义** ✓
+        """
+        vals = []
+        for act in ACTIONS:
+            v = self.experience.view(state, act)
+            if v is not None and v[1] >= meta_mod.POLICY_REF_MIN_N:
+                vals.append(v[0])
+        return None if not vals else sum(vals) / len(vals)
+
     def _plain_reference(self, state: str):
         """★ S43（评审改动二）：**确定性的 `plain` 参照** —— 不受随机、也不受树更新影响。
 
@@ -267,20 +284,27 @@ class Being:
             # ★ S43（评审改动一）：**换尺子** —— 策略账不再记 `net_act`（那是**行为**的后果）。
             #   ⚠️ 关着开关时，走的还是老路（记 `net_act`）→ 14 台逐字不变。
             if meta_mod.POLICY_USE_REF:
-                ref = self._plain_reference(state)
-                if ref is None:
-                    self.policy_stats["no_ref"] += 1        # 参照样本不足 → 这拍不记
-                elif choice.action == ref:
+                # ★ S44（评审修法）：参照 = **全动作平均** → `delta > 0` = 比平均好，
+                #   **正负都有意义**（不再恒为 −1 —— 那是 argmax 参照的必然结果）。
+                ref_v = self._reference_value(state)
+                # 预警指标一（同向比例）仍按「和 plain 选的一样吗」报 —— **只观测，不参与 verdict**
+                ref_a = self._plain_reference(state)
+                if ref_a is None:
+                    self.policy_stats["no_ref"] += 1
+                elif choice.action == ref_a:
                     self.policy_stats["same"] += 1          # 一致 → 不记（"没信息"≠"记 0"）
                 else:
                     self.policy_stats["diff"] += 1
+                if ref_v is not None and choice.action != ref_a:
+                    # ★ S44 修正：`significant` 只在「**真的记了账**」时 +1 ——
+                    #   之前它写在 same/diff 判断**之外**，把 same 的拍也数了进去
+                    #   （实测 significant/diff = 728% —— 那是**计数 bug**，不是读数）。
                     va = self.experience.view(state, choice.action)
-                    vb = self.experience.view(state, ref)
-                    if va and vb:
-                        delta = va[0] - vb[0]
+                    if va is not None:
+                        delta = va[0] - ref_v
                         if abs(delta) >= meta_mod.POLICY_SIGNIFICANCE:
                             self.policy_stats["significant"] += 1
-                            # ★ 记的是 `verdict`（+1 更好 / −1 更差），**不是**行为的 net
+                            # ★ 记的 `verdict` = +1 比平均好 / −1 比平均差（**不是**行为的 net）
                             self.policy_exp.record(state, self.use_policy,
                                                    1.0 if delta > 0 else -1.0)
             else:
