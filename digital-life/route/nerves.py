@@ -28,6 +28,13 @@ from world.actions import ACTIONS
 
 ALWAYS = "always"
 
+# ★ S39（评审）：**策略池**（写死 —— 它是索引结构：池子里有哪几种「用」的做法）
+#   · plain = **不用条件**（就是现在的基线）
+#   · mix   = 混合（贝叶斯收缩）　　　· gate = 门控（否决器）
+#   ★ 「**选哪个**」不写死 —— 交给策略层自己的账本与疼（那才是该长出来的内容）。
+POLICIES = ("plain", "mix", "gate")
+POLICY_COLD = 600      # 冷启动：前这么多拍**轮流用三种**（【拍的】）
+
 # ★ S29 模式 B：**个案薄**的阈值 —— 与 `ledger/extract.py` **共用同一个常量**
 #   （否则"拆条件的阈值"和"用条件的阈值"不匹配 —— 评审钉子一）
 # ★ S33：决策侧用它 —— **`DECIDE_K`**（贝叶斯收缩强度 = DECIDE_MIN_SAMPLES）
@@ -69,7 +76,8 @@ class Nerves:
 
     # -- 读账 ------------------------------------------------------------
     def look(self, state: str, action: str, exp: Experience,
-             meta: MetaLedger | None = None) -> tuple[float | None, str]:
+             meta: MetaLedger | None = None, policy: str | None = None) -> tuple[float | None, str]:
+        """读账。★ S39：`policy` 决定**这一拍用哪种「用」**（三种并列，选哪个由策略层学）。"""
         if meta is not None:
             got = meta.view(state, action)
             if got is not None:
@@ -77,15 +85,18 @@ class Nerves:
         v = exp.view(state, action)
         if v is not None:
             mean, n, key = v
-            # ★ S37（评审）：**条件是否决器，不是混合器** ——
-            #   证据：分支分布是「**极端并存**」（0% / 5% / 90% / 94% / 100%），
-            #   混合会**稀释**极端信号；门控**保留**它
-            #   （评审原话："0% 不是 0.0 的值，是**否决信号**"）。
-            #   ★ 否决值 = −1.0 → 下一行 `mean < 0` → **自动触发 `dead` 一票否决**。
-            if meta is not None and meta.extract_on:
+            # ★ S39（评审）：**三种「用」并列** —— 选哪个由**策略层自己的账本**学。
+            #   · `plain` = 不用条件（= 基线）　· `mix` = 混合　· `gate` = 门控
+            #   ⚠️ 三条都不写死"什么时候用" —— 那正是要让疼裁决的东西。
+            if policy == "gate" and meta is not None and meta.extract_on:
                 g = meta.cond_gate(state, action)
                 if g is not None:
                     return g, "gate"
+            elif policy == "mix" and meta is not None and meta.extract_on:
+                cv = meta.cond_view(state, action)
+                if cv is not None:
+                    return (n * mean + ex.DECIDE_K * cv) / (n + ex.DECIDE_K), "mix"
+            # policy == "plain"（或 None）→ **条件不参与**，纯个案
             # ★ S24 阶段一：因子层该排在「**字层之后、天气层之前**」
             #   （评审失败点 4：字层比因子层更细，两层**不并列，是嵌套**）。
             #   所以：阶梯给的若是**比因子更粗**的那几级（天气 / 档位 / always），
@@ -110,12 +121,12 @@ class Nerves:
 
     # -- 抉择 ------------------------------------------------------------
     def choose(self, state: str, exp: Experience, meta: MetaLedger | None, rng,
-               pool=None) -> Choice:
+               pool=None, policy: str | None = None) -> Choice:
         """从一个池里挑一步。`pool` 默认是生存动作 —— 「说」也只是一种池。"""
         actions = list(pool if pool is not None else ACTIONS)
         weights = []
         for a in actions:
-            mean, _src = self.look(state, a, exp, meta)
+            mean, _src = self.look(state, a, exp, meta, policy)
             if mean is None:
                 weights.append(self.explore)
             elif mean < 0.0:
@@ -141,7 +152,7 @@ class Nerves:
             if exp.is_hinted(state, a) and weights[-1] < self.explore:
                 weights[-1] = self.explore
         action = rng.weighted(actions, weights)
-        mean, src = self.look(state, action, exp, meta)
+        mean, src = self.look(state, action, exp, meta, policy)
         # ★ S25：这一拍是不是**它自愿试的**？
         #   ⚠️ 看 `src` **判不出来** —— `src` 说的是「账里有没有料」（"cond"/"meta"/…），
         #      不是「我怎么被选中的」。真正的判据是**选中它的那一刻算什么权重**：

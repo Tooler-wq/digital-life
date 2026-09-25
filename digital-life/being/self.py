@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from core.tuning import CALL_POOL_SIZE, COARSE_DECAY, MIN_SAMPLES, SOLIDIFY_EVERY
 from ledger import ClaimLedger, Digest, Experience, MetaLedger
+from route.nerves import POLICIES, POLICY_COLD         # ★ S39 策略池
 from route.index import Index
 from route.nerves import Choice, Nerves
 from route.reflex import ReflexArc
@@ -60,6 +61,11 @@ class Being:
                                      char_level=char_level, revalue_on=revalue_on)
         self.solidify_every = solidify_every
         self.meta = MetaLedger(factor_on=factor_on, extract_on=extract_on)   # ★ S24 / S29
+        # ★ S39（评审钉子一）：**策略层独立账本** —— `(情境, 用策略) → 对/错`。
+        #   为什么**必须独立**：混在行为账里，疼就**分不清"是策略选错还是行为选错"**。
+        self.policy_exp = Experience()
+        self.policy_turn = 0
+        self.use_policy = "plain"
         self.digest = Digest()
         self.last_digest: dict | None = None
         self.claims = ClaimLedger()             # 说法账（谁说过什么）
@@ -130,7 +136,18 @@ class Being:
             choice = Choice(action=direct, expected=(v[0] if v else None), source="reflex")
             self.fast_hits += 1
         else:
-            choice = self.nerves.choose(state, self.experience, self.meta, self.rng)
+            # ★ S39（评审）：**先选「用策略」** ——
+            #   钉子三：冷启动**轮流用三种**（不随机 —— 随机会让策略层前期样本不足，学不动）。
+            #   之后交给**策略层自己的账本**（同一套 `nerves.choose`，只换账本）。
+            if self.policy_turn < POLICY_COLD:
+                self.use_policy = POLICIES[self.policy_turn % len(POLICIES)]
+                self.policy_turn += 1
+            else:
+                self.use_policy = self.nerves.choose(
+                    f"用:{state}", self.policy_exp, None, self.rng,
+                    pool=POLICIES).action
+            choice = self.nerves.choose(state, self.experience, self.meta, self.rng,
+                                        policy=self.use_policy)
             self.soft_decisions += 1
 
         # ④ 说一件事（S14）—— **在动手之前**把话喊出去。
@@ -216,6 +233,11 @@ class Being:
             #   只有自愿的后果才算"干净证据"，才配翻案（选出来的那部分含选择偏差）。
             self.experience.record(state, choice.action, net_act,
                                    fresh=choice.explored)
+            # ★ S39（评审钉子二）：**疼分两路** ——
+            #   一路归因到**行为**（`(state, action)`，上面那笔），
+            #   一路归因到**用法**（`(state, 用策略)`，这一笔）。
+            #   ⚠️ 只归因到行为，策略层永远学不到（评审原话）。
+            self.policy_exp.record(state, self.use_policy, net_act)
             if call is not None:
                 # ★ 「叫」单独记一笔（键带 `#做:` —— 说什么，要看它正在做什么）
                 self.experience.record(state_call, call, net_call)
