@@ -32,7 +32,7 @@ class Being:
                  calling: bool = False, call_effect: bool = True,
                  digest_on: bool = True, blind_anchor: bool = False,
                  min_samples: int = MIN_SAMPLES, coarse_decay: float = COARSE_DECAY,
-                 solidify_every: int = SOLIDIFY_EVERY) -> None:
+                 solidify_every: int = SOLIDIFY_EVERY, char_level: bool = False) -> None:
         self.name = name
         self.env = env
         self.rng = rng
@@ -49,7 +49,8 @@ class Being:
         self.nerves = nerves if nerves is not None else Nerves()
         # 它自己长的东西：**账在 ledger，决定在 route**
         self.experience = Experience(condition_blind=condition_blind,
-                                     min_samples=min_samples, coarse_decay=coarse_decay)
+                                     min_samples=min_samples, coarse_decay=coarse_decay,
+                                     char_level=char_level)
         self.solidify_every = solidify_every
         self.meta = MetaLedger()
         self.digest = Digest()

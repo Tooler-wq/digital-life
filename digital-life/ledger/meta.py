@@ -57,6 +57,10 @@ class MetaLedger:
         if not exp.crossed(action):
             return None
         live = exp.live_of(action)
+        # ★ S23：**字层（`…兽*`）不参与归并** —— 它是"借用的来源"，不是可归并的个案。
+        #   不排除的话它会被当场吃掉：字层是**混装证据**（兽果/兽火/兽岩混一起），
+        #   均益有正有负 → 一触发归并就整个进归档 → **它永远攒不住东西**（实测踩到）。
+        live = {s: st for s, st in live.items() if not s.endswith("*")}
         if len(live) < self.min_states:          # 双保险：计数与账本必须永远一致
             return None                          # 只有一个情境 → 条件还没分化
 

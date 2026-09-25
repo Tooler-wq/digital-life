@@ -28,6 +28,27 @@ ALWAYS = "always"
 
 
 @lru_cache(maxsize=4096)
+def char_key(state: str) -> str | None:
+    """把情境里的「当下的词」压成它的**首字**（`rich+calm+兽果#h` → `rich+calm+兽*`）。S23。
+
+    ★★ 为什么只取首字、而且**只碰字符串**：
+       词是它**看得见的东西**（就在 `state` 里）。所以「兽果与兽火共享『兽』」
+       是它**自己从观察里看出来的** —— 我们没有告诉它任何世界的结构。
+       （真值里"词的脾气 = 字的脾气之和"那条关系，它并不知道，也不需要知道。）
+
+    没有词、或词只有一个字 → 返回 None（那一层要么不存在、要么和上一层重复）。
+    """
+    core = state.split("#", 1)[0]
+    parts = core.split("+")
+    if len(parts) < 3:
+        return None
+    word = parts[-1]
+    if len(word) < 2:
+        return None
+    return "+".join(parts[:-1] + [word[:1] + "*"])
+
+
+@lru_cache(maxsize=4096)
 def ladder(state: str) -> tuple[str, ...]:
     """情境的**阶梯：从细到粗**，最后一级是 always（跨所有情境）。
 
@@ -39,6 +60,10 @@ def ladder(state: str) -> tuple[str, ...]:
 
     ★★ 只许**细→粗**（旧架构用血换的边界）：
        反着走就是“拿粗证据冒充细证据”—— 那是编造，不是学习。
+
+    ⚠️ S23 的「字层」**不在这里** —— 它是「同类词层」的**替身**（同一个折数），
+       住在 `Experience.view()` 里。理由：若把它插进阶梯，后面每一层的折扣
+       都会被多打一级 —— 那不是"多一条借法"，是把别的层也改了（实测踩过）。
     """
     out = [state]
     core = state
@@ -56,13 +81,16 @@ def ladder(state: str) -> tuple[str, ...]:
 
 class Experience:
     def __init__(self, condition_blind: bool = False,
-                 min_samples: int = 8, coarse_decay: float = 0.85) -> None:
+                 min_samples: int = 8, coarse_decay: float = 0.85,
+                 char_level: bool = False) -> None:
         self.condition_blind = condition_blind      # True = 拔掉"经验带条件"这个能力
         # ★ 回退的两把旋钮（S12 情境层级）：
         #   min_samples —— 细层样本到多少才配“直接用”（不够就往下退）
         #   coarse_decay —— 每退一级打多少折（混装证据不能和实证一样硬）
         self.min_samples = min_samples
         self.coarse_decay = coarse_decay
+        # ★ S23：要不要那一层「把词压成首字」（默认关 —— 现有行为逐字不变）
+        self.char_level = char_level
         self._live: dict[tuple[str, str], dict] = {}
         self._archived: list[dict] = []
         self._n_by_action: dict[str, int] = {}      # O(1) 判断“这个动作有没有新东西”
@@ -90,6 +118,12 @@ class Experience:
         keys = [(ALWAYS, action)]
         if not self.condition_blind:
             keys.append((state, action))
+            if self.char_level:
+                # ★ S23：这一拍的经历**同时记在它的「字层」上** ——
+                #   于是「见过兽果」的那份经历，兽岩也能借到（这就是迁移的来源）。
+                ck = char_key(state)
+                if ck is not None:
+                    keys.append((ck, action))
         live = self._live
         for key in keys:
             st = live.get(key)
@@ -202,13 +236,24 @@ class Experience:
             if self.condition_blind and key != ALWAYS:
                 continue
             st = self._live.get((key, action))
+            src = key
+            if st is None and self.char_level and i == 1:
+                # ★ S23：这一类词没攒够 → 试它的**字层**（`rich+calm+兽*`）。
+                #   ⚠️ 折数**不动**（还是 i）—— 它不是"更粗的一级"，
+                #      而是**同一粒度的另一种借法**：把同首字的词的经验借来用。
+                #      （若把它插进阶梯，后面每一层的折扣都会被多打一级 —— 实测踩过。）
+                ck = char_key(state)
+                if ck is not None:
+                    st = self._live.get((ck, action))
+                    if st is not None:
+                        src = ck
             if not st or st["n"] == 0:
                 continue
             # 最细的那一级要求样本够；退下去的层只要借得到就行
             if i == 0 and st["n"] < self.min_samples:
                 continue
             mean = st["net"] / st["n"]
-            return mean * (self.coarse_decay ** i), st["n"], key
+            return mean * (self.coarse_decay ** i), st["n"], src
         return None
 
     def live_of(self, action: str) -> dict[str, dict]:
