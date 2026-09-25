@@ -12,12 +12,15 @@ from __future__ import annotations
 
 from core.tuning import CALL_POOL_SIZE, COARSE_DECAY, MIN_SAMPLES, SOLIDIFY_EVERY
 from ledger import ClaimLedger, Digest, Experience, MetaLedger
+import ledger.meta as meta_mod                         # ★ S43：**实时读**开关
+#   ⚠️ `from ... import POLICY_USE_REF` 拿的是**副本** —— 台子改常量时内核看不到
+#      （S33 在 `DECIDE_K` 上踩过：五档扫描结果一模一样）。
 from route.nerves import POLICIES, POLICY_COLD         # ★ S39 策略池
 from route.index import Index
 from route.nerves import Choice, Nerves
 from route.reflex import ReflexArc
 from world import anchors
-from world.actions import SPEECH, net_of
+from world.actions import ACTIONS, SPEECH, net_of
 from world.echo import answer_of as echo_answer_of
 
 from .attribution import Attribution
@@ -66,6 +69,8 @@ class Being:
         self.policy_exp = Experience()
         self.policy_turn = 0
         self.use_policy = "plain"
+        # ★ S43（评审）：三个预警指标的埋点
+        self.policy_stats = {"same": 0, "diff": 0, "significant": 0, "no_ref": 0}
         self.digest = Digest()
         self.last_digest: dict | None = None
         self.claims = ClaimLedger()             # 说法账（谁说过什么）
@@ -111,6 +116,23 @@ class Being:
             return
         self._seen_words = [w] + [x for x in self._seen_words if x != w]
         del self._seen_words[self.call_pool_size:]
+
+    def _plain_reference(self, state: str):
+        """★ S43（评审改动二）：**确定性的 `plain` 参照** —— 不受随机、也不受树更新影响。
+
+        · 用**账本的个案值** argmax，**绝不碰条件树**（树每 `REBUILD_EVERY` 笔才重建，
+          参照系不能跟着动 —— 否则"比较"这件事本身在漂）；
+        · **不消耗 `rng`**（否则位移整条随机序列 —— 那 14 台全变的坑）；
+        · 样本不足（`POLICY_REF_MIN_N`）→ 返回 `None` → 这拍**不记**策略账（陷阱一）。
+        """
+        best_a, best_v = None, float("-inf")
+        for act in ACTIONS:
+            v = self.experience.view(state, act)
+            if v is None or v[1] < meta_mod.POLICY_REF_MIN_N:
+                continue
+            if v[0] > best_v:
+                best_v, best_a = v[0], act
+        return best_a
 
     def tick(self, events, t: int, slow: bool = False) -> dict:
         # ① 驱力自己漂 —— 活着本身就在消耗，不需要理由
@@ -242,7 +264,27 @@ class Being:
             #   一路归因到**行为**（`(state, action)`，上面那笔），
             #   一路归因到**用法**（`(state, 用策略)`，这一笔）。
             #   ⚠️ 只归因到行为，策略层永远学不到（评审原话）。
-            self.policy_exp.record(state, self.use_policy, net_act)
+            # ★ S43（评审改动一）：**换尺子** —— 策略账不再记 `net_act`（那是**行为**的后果）。
+            #   ⚠️ 关着开关时，走的还是老路（记 `net_act`）→ 14 台逐字不变。
+            if meta_mod.POLICY_USE_REF:
+                ref = self._plain_reference(state)
+                if ref is None:
+                    self.policy_stats["no_ref"] += 1        # 参照样本不足 → 这拍不记
+                elif choice.action == ref:
+                    self.policy_stats["same"] += 1          # 一致 → 不记（"没信息"≠"记 0"）
+                else:
+                    self.policy_stats["diff"] += 1
+                    va = self.experience.view(state, choice.action)
+                    vb = self.experience.view(state, ref)
+                    if va and vb:
+                        delta = va[0] - vb[0]
+                        if abs(delta) >= meta_mod.POLICY_SIGNIFICANCE:
+                            self.policy_stats["significant"] += 1
+                            # ★ 记的是 `verdict`（+1 更好 / −1 更差），**不是**行为的 net
+                            self.policy_exp.record(state, self.use_policy,
+                                                   1.0 if delta > 0 else -1.0)
+            else:
+                self.policy_exp.record(state, self.use_policy, net_act)
             if call is not None:
                 # ★ 「叫」单独记一笔（键带 `#做:` —— 说什么，要看它正在做什么）
                 self.experience.record(state_call, call, net_call)

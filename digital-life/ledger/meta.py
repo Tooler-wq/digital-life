@@ -29,6 +29,13 @@ from core.tuning import MIN_STATES
 
 # ★ S42 性能：**累积多少笔才重建条件树**（`harvest` 要遍历全账 + 递归建树，很贵）
 REBUILD_EVERY = 200
+
+# ★ S43（评审）：「**换尺子**」—— 策略账本改记「增量」而不是 `net_act`
+#   现在策略账记的是 `net_act`（**行为的后果**）→ 三种策略的对错比当然一样（实测 92/91/93）。
+#   改成：只有「**策略改变了决策**」时才记，且记的是「**这次改变是更好还是更差**」。
+POLICY_USE_REF = False     # 默认**关** → 14 台逐字不变；开着才换尺子
+POLICY_SIGNIFICANCE = 0.5  # 【拍的】delta 阈值：小于它算噪声，不记
+POLICY_REF_MIN_N = 8       # ★ 陷阱一：`plain` 参照的样本门槛（不够就这拍不记）
 from .experience import ALWAYS, Experience, factor_of
 
 
