@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import random
 import zlib
+from bisect import bisect
 
 
 class Rand:
@@ -47,14 +48,37 @@ class Rand:
         self.draws += 1
         return self._r.choice(items)
 
+    def index(self, n: int) -> int:
+        """均匀取一个 `[0, n)` 的下标。
+
+        ★ S15：与 `choice(range(n))` **是同一个随机消耗**（都走 `_randbelow(n)`），
+          但不必先把 `range` 物化成一张 list —— 词空间上万个词时，这就是纯开销。
+        """
+        if n <= 0:
+            raise ValueError("index() 的 n 必须为正")
+        self.draws += 1
+        return self._r.randrange(n)
+
     def weighted(self, items, weights):
-        """按权重择一。权重全为 0（全被否决）时退化为均匀 —— 不得已，但要如实。"""
+        """按权重择一。权重全为 0（全被否决）时退化为均匀 —— 不得已，但要如实。
+
+        ★ 性能（S15）：手写轮盘，与 `random.choices(..., k=1)` **逐位等价** ——
+          同一个 `random()` 调用、同一个 `bisect_right`、同一个累加顺序，
+          所以随机序列与 `draws` 计数一字不变；省掉的只是通用实现里
+          为 k>1 准备的那一套（巨量跑时是纯开销）。
+        ⚠️ 这里只许「等价替换」：改语义就会改掉轨迹 —— 改完必须逐字对比跑一遍。
+        """
         items = list(items)
-        weights = [max(0.0, w) for w in weights]
-        if sum(weights) <= 0.0:
+        cum: list[float] = []
+        total = 0.0
+        for w in weights:
+            total += max(0.0, w)
+            cum.append(total)
+        if total <= 0.0:
             return self.choice(items)
         self.draws += 1
-        return self._r.choices(items, weights=weights, k=1)[0]
+        # ⚠️ 必须与 `random.choices` 逐字一样：**乘 total**，且用同一个 bisect_right
+        return items[bisect(cum, self._r.random() * total, 0, len(cum) - 1)]
 
     # -- 派生 ------------------------------------------------------------
     def child(self, tag: str) -> "Rand":

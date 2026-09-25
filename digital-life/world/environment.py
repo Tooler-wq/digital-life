@@ -54,6 +54,9 @@ class Environment:
         # 词表：不传就是静态表（S1–S6 的行为不变）；传了就是一个**会生字的**词表
         self.lexicon = lexicon
         self.rng = rng
+        # ★ 情境串的缓存（S15）：它只由「档位 + 天气 + 当下的词」决定
+        self._state_key: tuple | None = None
+        self._state_val = ""
         self.shifts = 0          # 相位迁移次数（只增）
         self.weather_shifts = 0  # 天气变化次数（只增）
         self.word_shifts = 0     # **世界自己**换词次数（只增；S14 叫来的不算，见 hear）
@@ -88,11 +91,18 @@ class Environment:
         个体动作前读到的就是它 —— 这是它能看见的全部。
         词接进来的那一刻，情境空间就不再有上界：
         新词是规则自己拼出来的，不是我们列出来的。
+
+        ★ 性能（S15）：这一拍里它会被问好几次（个体读、台子读、观测读），
+          而它只由这三样东西决定 —— 三样都没变就直接给上次那串，不重拼。
         """
-        parts = [self.env_state, self.weather]
-        if self.word:
-            parts.append(self.word)
-        return "+".join(parts)
+        key = (self.env_state, self.weather, self.word)
+        if key != self._state_key:
+            self._state_key = key
+            parts = [key[0], key[1]]
+            if key[2]:
+                parts.append(key[2])
+            self._state_val = "+".join(parts)
+        return self._state_val
 
     @property
     def regrow(self) -> float:

@@ -47,8 +47,16 @@ class MetaLedger:
            收益（15%）又不值得，所以**回退**了。
            真要让巨量跑得动，得从别处下手。
         """
+        # ★ 性能（S15）：先用两个 O(1) 的判断挡住绝大多数调用 ——
+        #   ① 情境不够 ② **没有异号**（异号才是归并的材料）。
+        #   判据与下面那两行**一模一样**（异号），所以归并的**时机一字不变**，
+        #   只是不必先把那份 O(情境数) 的 dict 建出来再丢掉。
+        if exp.states_of(action) < self.min_states:
+            return None
+        if not exp.crossed(action):
+            return None
         live = exp.live_of(action)
-        if len(live) < self.min_states:
+        if len(live) < self.min_states:          # 双保险：计数与账本必须永远一致
             return None                          # 只有一个情境 → 条件还没分化
 
         means = {s: st["net"] / st["n"] for s, st in live.items()}

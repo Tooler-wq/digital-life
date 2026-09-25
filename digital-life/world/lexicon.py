@@ -22,6 +22,8 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 from itertools import combinations
 
 # 字 → 它的"脾气"（对净收益的修正）
@@ -64,8 +66,13 @@ def root_mod(root: str) -> dict[str, float]:
     return out
 
 
+@lru_cache(maxsize=8192)
 def mod_of_word(word: str) -> dict[str, float]:
-    """词对动作的净修正 = 各词根之和（没词 → 全零）。"""
+    """词对动作的净修正 = 各词根之和（没词 → 全零）。
+
+    ⚠️ 返回值**共享自缓存，调用方只读**（S15 加的缓存：词是世界的物理常数，
+       同一个词的脾气永远同一个答案）。上限 8192 —— 词空间不封顶，超出就淘汰旧的。
+    """
     out: dict[str, float] = {}
     for root in split_roots(word):
         for action, v in root_mod(root).items():
@@ -109,17 +116,42 @@ class Lexicon:
         self.chars: dict[str, dict[str, float]] = dict(chars or BASE_CHARS)
         self.spawned: list[str] = []          # 涌现出来的字（按出生顺序）
         self.generations = 0                  # 生了几轮
+        self._mod_cache: dict[str, dict[str, float]] = {}   # 词的脾气（S15：按词缓存）
         self._refresh()
 
     # -- 读 --------------------------------------------------------------
     def _refresh(self) -> None:
-        names = sorted(self.chars)
-        self._words: list[str] = list(names) + [a + b for a, b in combinations(names, 2)]
-        self._word_set: set[str] = set(self._words)
+        """字池变了就刷新。
+
+        ★ S15：**不再预建整张词表**。原来这里每次生字都要重算
+          `names + [a+b for a,b in combinations(names, 2)]` ——
+          字池涨到四百多个字时，一次就是八万多个字符串（O(n²)，白烧），
+          而它每 2000 拍就要来一次 → 长跑越跑越慢。现在只维护名字表（O(n log n)），
+          词**按需拼**（`_word_at`），顺序与原来那条枚举路径**逐字相同**。
+        """
+        self._names: list[str] = sorted(self.chars)
+        # ★ 字池变了 → 切词法可能跟着变（贪心最长匹配）→ 旧缓存全部作废
+        self._mod_cache.clear()
 
     def knows(self, word: str) -> bool:
-        """世界认不认得这个词 —— 认得的，叫了才会到场（S14）。"""
-        return bool(word) and word in self._word_set
+        """世界认不认得这个词 —— 认得的，叫了才会到场（S14）。
+
+        ⚠️ 词表的构成必须与 `new_word` 一致：**一个名字，或两个名字按升序拼接**。
+           「兽果」认得、「果兽」不认 —— 这条边界不能松（松了就凭空多出词来）。
+        ⚠️ 不许用 `split()` 判：它是贪心最长匹配，会把「兽霜响影」切成
+           `兽/霜/响/影` 四个单字 —— 可它其实是「兽霜响」+「影」两个**名字**拼的。
+           所以这里**枚举切点**，与造词那条路径严格对齐。
+        """
+        if not word:
+            return False
+        if word in self.chars:                  # 一个名字本身就是一个词
+            return True
+        chars = self.chars
+        for cut in range(1, len(word)):
+            a, b = word[:cut], word[cut:]
+            if a in chars and b in chars and a < b:
+                return True
+        return False
 
     @property
     def n_chars(self) -> int:
@@ -127,7 +159,9 @@ class Lexicon:
 
     @property
     def n_words(self) -> int:
-        return len(self._words)
+        """词空间大小 = n 个单字名 + C(n,2) 个两字词（O(1)，不必真把表建出来）。"""
+        n = len(self._names)
+        return n + n * (n - 1) // 2
 
     def split(self, word: str) -> list[str]:
         """把词切成**字**。★ 贪心最长匹配 —— 字现在可能是双字名，
@@ -145,23 +179,52 @@ class Lexicon:
         return out
 
     def mod_of_word(self, word: str) -> dict[str, float]:
-        out: dict[str, float] = {}
-        for ch in self.split(word):
-            for action, v in self.chars.get(ch, {}).items():
-                out[action] = out.get(action, 0.0) + v
-        return out
+        """（同模块级版本；按词缓存 —— ⚠️ 返回值共享自缓存，调用方只读）"""
+        got = self._mod_cache.get(word)
+        if got is None:
+            out: dict[str, float] = {}
+            for ch in self.split(word):
+                for action, v in self.chars.get(ch, {}).items():
+                    out[action] = out.get(action, 0.0) + v
+            self._mod_cache[word] = got = out
+        return got
+
+    def _word_at(self, i: int) -> str:
+        """词表里第 i 个词 —— **按需求拼接**，不预建。
+
+        顺序与原来那条 `names + [a + b for a, b in combinations(names, 2)]`
+        **逐字相同**：先是全部单字名，再是按升序枚举的两字组合。
+        """
+        names = self._names
+        n = len(names)
+        if i < n:
+            return names[i]
+        j = i - n
+        for a in range(n - 1):              # ⚠️ 与 combinations 的枚举顺序一致
+            row = n - 1 - a                 # (a, a+1) … (a, n-1) 一共这么多
+            if j < row:
+                return names[a] + names[a + 1 + j]
+            j -= row
+        raise IndexError(i)
 
     def new_word(self, seen: set[str], tries: int = 60) -> str:
-        """造一个**没见过**的新词。"""
+        """造一个**没见过**的新词。
+
+        ★ S15：抽签改走 `rng.index(total)` —— 它与原来的
+          `rng.choice(全部词)` **是同一个随机消耗**（都走 `_randbelow(total)`），
+          所以同 seed 的轨迹一字不变，只是不必先把整张词表建出来。
+        """
         seen = seen or set()
+        total = self.n_words
         for _ in range(tries):
-            w = self.rng.choice(self._words)
+            w = self._word_at(self.rng.index(total))
             if w not in seen:
                 return w
-        for w in self._words:
+        for i in range(total):              # 抽不着（空间快空了）→ 按顺序找一个
+            w = self._word_at(i)
             if w not in seen:
                 return w
-        return self.rng.choice(self._words)
+        return self._word_at(self.rng.index(total))    # 空间真用尽（会如实反映在读数上）
 
     # -- 长（唯一的写入口）-----------------------------------------------
     def spawn_char(self) -> str | None:

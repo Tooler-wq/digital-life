@@ -66,15 +66,43 @@ class Experience:
         self._live: dict[tuple[str, str], dict] = {}
         self._archived: list[dict] = []
         self._n_by_action: dict[str, int] = {}      # O(1) 判断“这个动作有没有新东西”
+        # ★ O(1) 数「这个动作有几个活跃情境」——给归并早退用（S15）。
+        #   它与 `live_of()` 的长度**永远是同一个数**：record 建键时 +1，
+        #   archive 请走个案时 −1。归并的判据没变，只是不必先把 dict 建出来。
+        self._n_states: dict[str, int] = {}
+        # ★ O(1) 判「这个动作有没有异号」（S15）—— 那正是归并的触发条件。
+        #   只跟**符号**走：n > 0 时「个案 net 之和的符号」与「均益的符号」永远一致，
+        #   所以拿 net 判更快，也不会被浮点除法带偏。
+        self._sign_pos: dict[str, int] = {}          # 均益 > 0 的情境数
+        self._sign_neg: dict[str, int] = {}          # 均益 < 0 的情境数
+        self._sign_of: dict[tuple[str, str], int] = {}   # 每个个案当下的符号（−1/0/+1）
+        # ★ 情境 → 该情境下有活跃个案的动作集合（S15：**增量维护**）。
+        #   它原来住在 `route/index.py`，每次"账变"都要从全部个案里重建一遍
+        #   （O(全账)，而账每拍都在变）→ 那正是长跑越跑越慢的来源之一。
+        self._by_state: dict[str, set[str]] = {}
         self.digested = 0        # 被消化掉多少条（只增：历史不丢，只是不占地方了）
 
     # -- 写（唯一入口，只追加）-------------------------------------------
     def record(self, state: str, action: str, net: float) -> None:
+        # ★ 性能（S15）：原来的 `setdefault` 每拍都要**先构造一个新的默认 dict
+        #   再把它丢掉** —— 巨量跑的时候这是白烧的分配。改成 get + 惰性创建，
+        #   行为一字不变：同一个键第一次出现时才建，键的插入顺序也不变。
         keys = [(ALWAYS, action)]
         if not self.condition_blind:
             keys.append((state, action))
+        live = self._live
         for key in keys:
-            st = self._live.setdefault(key, {"n": 0, "ok": 0, "bad": 0, "net": 0.0})
+            st = live.get(key)
+            if st is None:
+                st = {"n": 0, "ok": 0, "bad": 0, "net": 0.0}
+                live[key] = st
+                if key[0] != ALWAYS:
+                    self._n_states[action] = self._n_states.get(action, 0) + 1
+                    grp = self._by_state.get(key[0])
+                    if grp is None:
+                        self._by_state[key[0]] = {action}
+                    else:
+                        grp.add(action)
             st["n"] += 1
             st["net"] += net
             if net > 0:
@@ -82,6 +110,9 @@ class Experience:
             elif net < 0:
                 st["bad"] += 1
         self._n_by_action[action] = self._n_by_action.get(action, 0) + 1
+        if not self.condition_blind:
+            key = (state, action)
+            self._track_sign(key, live[key])
 
     def total_of(self, action: str) -> int:
         """这个动作一共记了多少笔（O(1)）。
@@ -92,11 +123,66 @@ class Experience:
         """
         return self._n_by_action.get(action, 0)
 
+    def states_of(self, action: str) -> int:
+        """这个动作有几个**活跃情境**（不含无条件键）。O(1)。
+
+        ★ 用途（S15）：归并（`MetaLedger.try_merge`）每拍都要问一句"材料够不够"，
+          而 `live_of()` 是 O(情境数) 的重活。有了这个计数器，不够的当场就退回去 ——
+          **归并的判据一个字没改**（还是那同一个数），只是不必先把 dict 建出来再丢掉。
+        """
+        return self._n_states.get(action, 0)
+
+    def crossed(self, action: str) -> bool:
+        """这个动作**有没有异号**（有的情境赚、有的情境亏）。O(1)。
+
+        ★ 这正是归并（`MetaLedger.try_merge`）的触发条件 —— 用它先挡一道。
+          **判据一个字没改**（还是"异号"），只是不必先把 O(情境数) 的 dict 建出来。
+        ⚠️ 与 `live_of()` 的均值判据**严格等价**：个案的均益符号 = 它的 net 之和的符号
+           （n 恒 > 0）。改这里就等于改归并时机 —— 必须逐字对比跑一遍。
+        """
+        return self._sign_pos.get(action, 0) > 0 and self._sign_neg.get(action, 0) > 0
+
+    def _track_sign(self, key: tuple[str, str], st: dict) -> None:
+        """跟住一个个案的符号（−1/0/+1），并在翻转时更新两个计数。"""
+        action = key[1]
+        old = self._sign_of.get(key, 0)
+        total = st["net"]
+        new = 1 if total > 0.0 else (-1 if total < 0.0 else 0)
+        if new == old:
+            return
+        if old > 0:
+            self._sign_pos[action] -= 1
+        elif old < 0:
+            self._sign_neg[action] -= 1
+        if new > 0:
+            self._sign_pos[action] = self._sign_pos.get(action, 0) + 1
+        elif new < 0:
+            self._sign_neg[action] = self._sign_neg.get(action, 0) + 1
+        self._sign_of[key] = new
+
     def archive(self, key: tuple[str, str]) -> dict | None:
         """把一个活跃个案移进归档（归并吸收它时调用）。不是删除。"""
         st = self._live.pop(key, None)
         if st is None:
             return None
+        if key[0] != ALWAYS:
+            # ★ 归并会把个案请走 —— 情境计数与符号账都要跟着撤
+            #   （否则 try_merge 的两个 O(1) 早退会失准）
+            left = self._n_states.get(key[1], 0) - 1
+            if left > 0:
+                self._n_states[key[1]] = left
+            else:
+                self._n_states.pop(key[1], None)
+            sign = self._sign_of.pop(key, 0)
+            if sign > 0:
+                self._sign_pos[key[1]] = self._sign_pos.get(key[1], 0) - 1
+            elif sign < 0:
+                self._sign_neg[key[1]] = self._sign_neg.get(key[1], 0) - 1
+            grp = self._by_state.get(key[0])
+            if grp is not None:
+                grp.discard(key[1])
+                if not grp:
+                    del self._by_state[key[0]]
         self._archived.append({"key": key, **st})
         return st
 
@@ -132,6 +218,15 @@ class Experience:
 
     def live_keys(self) -> list[tuple[str, str]]:
         return list(self._live.keys())
+
+    def by_state(self) -> dict[str, set[str]]:
+        """情境 → 该情境下有活跃个案的动作集合（**只读**：别改这个 dict，更别改里面的 set）。
+
+        ★ S15 增量维护：record 建键时加、archive 请走个案时减 —— 内容与
+          `route/index.py` 原来那条"从全部个案重建"的路径**逐字相同**，
+          只是不再每拍重算一遍（账每拍都在变 → 那条路径就是长跑变慢的来源之一）。
+        """
+        return self._by_state
 
     def live_items(self) -> list[tuple[tuple[str, str], dict]]:
         return list(self._live.items())

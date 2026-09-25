@@ -39,7 +39,11 @@ class Nerves:
         self.explore = explore      # 没走过的路 → 给一个探索权重
         self.dead = dead            # 走过的、不划算的 → 0（刚性否决）
         self.base = base            # 正收益的底数
-        self._picked: dict[tuple[str, str], int] = {}
+        # ★ S15：按情境分层（state → {action: 次数}）。
+        #   原来是一张扁平表，`dominates()` 每次都要扫**整张表** ——
+        #   而这张表随长跑一直长，于是慢拍越跑越慢（百万拍实测：它占掉 12%）。
+        #   分层之后只扫当前情境那几项，**结果逐字相同**（连 tie-break 都一样）。
+        self._picked: dict[str, dict[str, int]] = {}
 
     # -- 读账 ------------------------------------------------------------
     def look(self, state: str, action: str, exp: Experience,
@@ -80,13 +84,21 @@ class Nerves:
                 weights.append(self.base + mean)
         action = rng.weighted(actions, weights)
         mean, src = self.look(state, action, exp, meta)
-        self._picked[(state, action)] = self._picked.get((state, action), 0) + 1
+        row = self._picked.get(state)
+        if row is None:
+            row = self._picked[state] = {}
+        row[action] = row.get(action, 0) + 1
         return Choice(action=action, expected=mean, source=src)
 
     def dominates(self, state: str) -> str | None:
         """这个情境下它当下最常选什么（报告用，不参与决策）。"""
-        rows = [(n, a) for (s, a), n in self._picked.items() if s == state]
-        return max(rows)[1] if rows else None
+        row = self._picked.get(state)
+        if not row:
+            return None
+        # ⚠️ tie-break 与原实现一致：先比次数、再比动作名（比的是 (n, a) 元组）
+        return max((n, a) for a, n in row.items())[1]
 
     def snapshot(self) -> dict:
-        return {f"{s}/{a}": n for (s, a), n in sorted(self._picked.items())}
+        return {f"{s}/{a}": n
+                for s, row in sorted(self._picked.items())
+                for a, n in sorted(row.items())}

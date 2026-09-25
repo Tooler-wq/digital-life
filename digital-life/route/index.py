@@ -38,14 +38,18 @@ class Index:
         self.rebuilds = 0                   # 重建了几次（增量更新的度量）
 
     def _refresh(self, exp: Experience, arc: ReflexArc) -> None:
-        """只在账真的变了时重建（坑一：别每拍从头跑）。"""
+        """只在账真的变了时更新（坑一：别每拍从头跑）。
+
+        ★ S15：`by_state` 现在由账本**增量维护**（`Experience.by_state()`），
+          这里不再每拍重算一遍 O(全账) 的映射 —— 长跑里"账每拍都在变"，
+          原来那句 `for ... in exp.live_items()` 就是**越跑越慢**的来源之一
+          （百万拍实测：它占掉 7%）。
+          映射内容与原来那条重建路径**逐字相同**，只是不再重算。
+        """
         sig = (exp.live_count, exp.archived_count, arc.count)
         if sig == self._sig:
             return
-        by_state: dict[str, set[str]] = {}
-        for (state, action), _st in exp.live_items():
-            by_state.setdefault(state, set()).add(action)
-        self._by_state = by_state
+        self._by_state = exp.by_state()
         self._sig = sig
         self.rebuilds += 1
 
