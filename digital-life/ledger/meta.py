@@ -26,6 +26,9 @@
 from __future__ import annotations
 
 from core.tuning import MIN_STATES
+
+# ★ S42 性能：**累积多少笔才重建条件树**（`harvest` 要遍历全账 + 递归建树，很贵）
+REBUILD_EVERY = 200
 from .experience import ALWAYS, Experience, factor_of
 
 
@@ -75,7 +78,16 @@ class MetaLedger:
         if exp.states_of(action) < self.min_states:
             return None
         if self.extract_on:
-            # ★ S29：**降级为调度器** —— 不再搬，只**读**账提条件（钉子一）。
+            # ★ S42 性能：**账没变就别重建树** ——
+            #   `harvest` 要**遍历全账 + 递归建树**，每拍做一次 = **纯空转**
+            #   （实测：6 万拍跑了 15 分钟；账其实每几拍才动一次）。
+            #   判据：**累积够多笔才重建** —— 注意 `total_of` 每拍都会 +1，
+            #   所以"变了就重建"等于"每拍重建"（我第一版就踩了这个）。
+            n_now = exp.total_of(action)
+            if n_now - self._seen_n.get(action, 0) < REBUILD_EVERY:
+                return None
+            self._seen_n[action] = n_now
+            # ★ S39（评审）：**降级为调度器** —— 不再搬，只**读**账提条件（钉子一）。
             #   个案留在 `_live` 原地（钉子：不扫空）→ 递归拆分永远有原料。
             from .extract import harvest
             root = harvest(exp, action)
