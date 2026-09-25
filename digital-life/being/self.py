@@ -41,6 +41,11 @@ class Being:
         self.journal = journal
         self.learn = learn                      # False = 拔掉学习（对照实验用）
         self.merge_on = merge_on                # False = 拔掉归并（个案留着，不合成元经验）
+        # ★ S32：**「提」有自己的开关** —— 原来 `merge_on` 把「搬」和「提」绑死了：
+        #   为了留住 `_live` 的原料（不搬）就得传 `merge_on=False`，
+        #   而那让 `try_merge` 根本不被调用 → **「提」也一起被关了**（实测条件树 0）。
+        #   ⚠️ 这是安全的：`extract_on` 时 `try_merge` **提前返回**，永远不会走到「搬」。
+        self.merge_on = merge_on or extract_on
         self.condition_blind = condition_blind  # True  = 拔掉“经验带条件”
         self.reflex_on = reflex_on              # True  = 开启反射快路径（S3）
         self.voiced = voiced                    # True  = 会开口（S6：把内在状态说出来）

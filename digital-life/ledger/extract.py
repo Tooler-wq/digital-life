@@ -36,6 +36,10 @@ MIN_SAMPLES = 20
 MIN_GAP = 0.05
 MIN_GAIN = 0.02
 
+# ★ S32：叶子结论用哪一套映射（为了对照「对数几率有没有进步」）
+#   False = 对数几率 log((ok+0.5)/(bad+0.5))　True = 旧的 (rate−0.5)×4
+OLD_MAP = False
+
 DIMS = ("档位", "天气", "状态")     # 先各自拆（不含「词」——词是 S23 字层的活）
 
 
@@ -211,6 +215,8 @@ def cond_value(root: Node, state: str) -> float | None:
     lf = match(root, state)
     if lf is None or lf.n == 0:
         return None
+    if OLD_MAP:
+        return (lf.rate - 0.5) * 4.0          # ★ S32 对照臂：旧映射（值域 [-2, +2]）
     return math.log((lf.ok + 0.5) / (lf.bad + 0.5))
 
 
