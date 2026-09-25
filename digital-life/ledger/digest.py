@@ -28,12 +28,13 @@
 
 from __future__ import annotations
 
+from core.tuning import KEEP_RECENT, TRIGGER_AT
 from .experience import Experience
 from .meta import MetaLedger
 
 
 class Digest:
-    def __init__(self, keep_recent: int = 64, trigger_at: int = 256) -> None:
+    def __init__(self, keep_recent: int = KEEP_RECENT, trigger_at: int = TRIGGER_AT) -> None:
         self.keep_recent = keep_recent    # 最近的这些留着（万一要复查）
         self.trigger_at = trigger_at      # 归档攒到这个数就该消化了
         self.runs = 0

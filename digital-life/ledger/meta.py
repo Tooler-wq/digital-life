@@ -25,11 +25,12 @@
 
 from __future__ import annotations
 
+from core.tuning import MIN_STATES
 from .experience import ALWAYS, Experience
 
 
 class MetaLedger:
-    def __init__(self, min_states: int = 2) -> None:
+    def __init__(self, min_states: int = MIN_STATES) -> None:
         if min_states < 2:
             raise ValueError("至少要两个情境才谈得上'条件'")
         self.min_states = min_states

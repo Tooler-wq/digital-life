@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+from core.tuning import SLOW_EVERY
 from dataclasses import dataclass
 
 
@@ -19,7 +20,7 @@ class Tick:
 
 
 class Clock:
-    def __init__(self, slow_every: int = 10):
+    def __init__(self, slow_every: int = SLOW_EVERY):
         if slow_every < 1:
             raise ValueError("slow_every 至少为 1")
         self.slow_every = slow_every

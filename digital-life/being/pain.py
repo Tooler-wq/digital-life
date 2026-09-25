@@ -33,6 +33,8 @@
 
 from __future__ import annotations
 
+from core.tuning import (ACUTE_RATE, CHRONIC_AFTER, GRUDGE_CAP, GRUDGE_UP,
+                         PAIN_CEILING, PAIN_FLOOR, RELIEF)
 from dataclasses import dataclass
 
 
@@ -47,10 +49,10 @@ class PainSignal:
 
 
 class Pain:
-    def __init__(self, ceiling: float = 30.0, floor: float = 0.0,
-                 acute_rate: float = 3.0, chronic_after: int = 8,
-                 grudge_up: float = 1.5, grudge_cap: float = 12.0,
-                 relief: float = 0.4) -> None:
+    def __init__(self, ceiling: float = PAIN_CEILING, floor: float = PAIN_FLOOR,
+                 acute_rate: float = ACUTE_RATE, chronic_after: int = CHRONIC_AFTER,
+                 grudge_up: float = GRUDGE_UP, grudge_cap: float = GRUDGE_CAP,
+                 relief: float = RELIEF) -> None:
         if ceiling <= floor:
             raise ValueError("ceiling 必须大于 floor")
         self.ceiling = ceiling

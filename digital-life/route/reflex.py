@@ -30,6 +30,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from core.tuning import (ACUTE_LOSS, BREAK_AFTER, BREAK_BELOW, CHRONIC_LOSS,
+                         COOLDOWN, HIT_GAIN, MARGIN, SOLIDIFY_AT, START_STRENGTH)
 from ledger import Experience
 from world.actions import ACTIONS
 
@@ -52,11 +54,11 @@ class Reflex:
 
 
 class ReflexArc:
-    def __init__(self, solidify_at: int = 8, margin: float = 1.0,
-                 start_strength: float = 2.0, hit_gain: float = 0.3,
-                 acute_loss: float = 0.6, chronic_loss: float = 0.15,
-                 break_below: float = 1.0, break_after: int = 6,
-                 cooldown: int = 30) -> None:
+    def __init__(self, solidify_at: int = SOLIDIFY_AT, margin: float = MARGIN,
+                 start_strength: float = START_STRENGTH, hit_gain: float = HIT_GAIN,
+                 acute_loss: float = ACUTE_LOSS, chronic_loss: float = CHRONIC_LOSS,
+                 break_below: float = BREAK_BELOW, break_after: int = BREAK_AFTER,
+                 cooldown: int = COOLDOWN) -> None:
         self.solidify_at = solidify_at
         self.margin = margin
         self.start_strength = start_strength

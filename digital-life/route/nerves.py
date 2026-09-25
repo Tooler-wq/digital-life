@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
+from core.tuning import BASE, DEAD, EXPLORE
 from ledger import Experience, MetaLedger
 from world.actions import ACTIONS
 
@@ -35,7 +36,8 @@ class Choice(NamedTuple):
 
 
 class Nerves:
-    def __init__(self, explore: float = 0.6, dead: float = 0.0, base: float = 0.6) -> None:
+    def __init__(self, explore: float = EXPLORE, dead: float = DEAD,
+                 base: float = BASE) -> None:
         self.explore = explore      # 没走过的路 → 给一个探索权重
         self.dead = dead            # 走过的、不划算的 → 0（刚性否决）
         self.base = base            # 正收益的底数

@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+from core.tuning import CALL_POOL_SIZE, COARSE_DECAY, MIN_SAMPLES, SOLIDIFY_EVERY
 from ledger import ClaimLedger, Digest, Experience, MetaLedger
 from route.index import Index
 from route.nerves import Choice, Nerves
@@ -30,8 +31,8 @@ class Being:
                  reflex_on: bool = False, voiced: bool = False,
                  calling: bool = False, call_effect: bool = True,
                  digest_on: bool = True, blind_anchor: bool = False,
-                 min_samples: int = 8, coarse_decay: float = 0.85,
-                 solidify_every: int = 100) -> None:
+                 min_samples: int = MIN_SAMPLES, coarse_decay: float = COARSE_DECAY,
+                 solidify_every: int = SOLIDIFY_EVERY) -> None:
         self.name = name
         self.env = env
         self.rng = rng
@@ -76,7 +77,7 @@ class Being:
         self.said = 0                           # 开过多少次口
         # ★ S14 叫词：它能说出的东西，由**它见过什么**决定
         self._seen_words: list[str] = []        # 最近见过的词（它能想到的）
-        self.call_pool_size = 4                 # 池的上限（元参数：池无界 → 决策成本爆炸）
+        self.call_pool_size = CALL_POOL_SIZE    # 池的上限（元参数：池无界 → 决策成本爆炸）
         self.tries = 0                          # 开口叫了几次
         self.calls = 0                          # 其中被世界听见了几次（真的到场）
         self.call_net = 0.0                     # 叫词一共为它挣（亏）了多少

@@ -16,9 +16,12 @@
 from __future__ import annotations
 
 
+from core.tuning import DRIVE_HI, DRIVE_LEVEL, DRIVE_LO, DRIVE_NOISE
+
+
 class Drive:
-    def __init__(self, level: float = 20.0, lo: float = 30.0, hi: float = 60.0,
-                 noise: float = 0.6, rng=None) -> None:
+    def __init__(self, level: float = DRIVE_LEVEL, lo: float = DRIVE_LO,
+                 hi: float = DRIVE_HI, noise: float = DRIVE_NOISE, rng=None) -> None:
         if not 0.0 <= level <= hi:
             raise ValueError("出生时的驱力水平必须落在 [0, hi]")
         if lo <= 0.0 or hi <= lo:
