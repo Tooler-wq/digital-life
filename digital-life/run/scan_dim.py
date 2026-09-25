@@ -46,6 +46,13 @@ except Exception:
     pass
 
 import ledger.extract as ex                                   # noqa: E402
+import zlib                                                   # noqa: E402
+
+
+def hold_of(state: str, act: str) -> bool:
+    """★ S36：稳定的 80/20 切法 —— **不能用 `hash()`**（对字符串默认随机化，
+    同一份数据每次切出不同两半 → 不可复现）。"""
+    return zlib.crc32(f"{state}|{act}".encode("utf-8")) % 5 == 0
 
 # ★ 候选维度：现有三个 + **词首字** + **词本身**
 DIMS_ALL = ("档位", "天气", "状态", "词首字", "词")
@@ -81,7 +88,7 @@ def feat(state: str, dim: str) -> str | None:
     if dim == "天气":
         return ps[1] if len(ps) > 1 else None
     if dim == "词":
-        return ps[2] if len(ps) > 2 else None
+        return "+".join(ps[2:]) if len(ps) > 2 else None       # ★ 整段才是"词"
     if dim == "词首字":
         return ps[2][:1] if len(ps) > 2 and ps[2] else None
     if dim == "状态":
@@ -140,7 +147,7 @@ def main() -> int:
                 continue
             if state.startswith("问:") or state.startswith("答:"):
                 continue
-            if hash((state, a)) % 5 != 0:
+            if not hold_of(state, a):
                 continue
             st = exp.case(state, a)
             if st is not None:
@@ -166,7 +173,7 @@ def main() -> int:
                 continue
             if state.startswith("问:") or state.startswith("答:"):
                 continue
-            if hash((state, a)) % 5 != 0:
+            if not hold_of(state, a):
                 continue
             st = exp.case(state, a)
             if st is not None:

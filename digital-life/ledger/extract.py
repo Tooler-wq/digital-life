@@ -46,7 +46,17 @@ DECIDE_K = 20
 #   False = 对数几率 log((ok+0.5)/(bad+0.5))　True = 旧的 (rate−0.5)×4
 OLD_MAP = False
 
-DIMS = ("档位", "天气", "状态")     # 先各自拆（不含「词」——词是 S23 字层的活）
+DIMS = ("档位", "天气", "状态")     # **中间层**维度（先各自拆，不含「词」）
+
+# ★ S35（评审第一步）：**加「词」这一维，但只让它做「叶子」**
+#   护栏二：**词不做中间层** —— 只在深度 >= 1 时才允许拿它拆，且**不再往下拆**。
+#   护栏三：**词分支只产生「=这个词」一支**，「其余」留给**上一层**（不退回根）。
+#   护栏一（精分）：**只对"有信息"的词建分支** —— 由 `split_once` 的 gap/gain 判据自动保证。
+WORD_DIM = "词"
+#   ⚠️ 必须是 0：**词在同一层就是候选**（和档位/天气/状态并列）——
+#      "只做叶子"指的是「**词拆出来的那一支不再往下拆**」，不是「词只能用在深层」。
+#      （踩过：设成 1 → 中间层拆不动时，词永远轮不到 → seek 还是 0 层。）
+WORD_MIN_DEPTH = 0
 
 
 def parts_of(state: str) -> list[tuple[str, str]]:
@@ -62,7 +72,10 @@ def parts_of(state: str) -> list[tuple[str, str]]:
     if len(ps) > 1 and ps[1]:
         out.append(("天气", ps[1]))
     if len(ps) > 2 and ps[2]:
-        out.append(("词", ps[2]))
+        # ★ S35 修 bug：**词是由词根组合出来的，里面可能有分隔符** ——
+        #   第 3 段起（整段）才是"词"。（踩过：只取 `ps[2]` 会得到"词的一部分"，
+        #   如把 `雾霜霜岩雾岩沙` 切成 `雾霜霜` —— 于是"词"这一维全是假分支。）
+        out.append(("词", "+".join(ps[2:])))
     if flag:
         out.append(("状态", flag))
     return out
@@ -105,10 +118,14 @@ def _majority(rows) -> float:
     return max(ok, bad) / max(1, ok + bad)
 
 
-def split_once(rows) -> dict | None:
-    """在一批个案里，找**一个**分得最开的条件（各自拆 —— 不含组合）。"""
+def split_once(rows, allow_word: bool = False) -> dict | None:
+    """在一批个案里，找**一个**分得最开的条件（各自拆 —— 不含组合）。
+
+    ★ S35：`allow_word` = 这一层**允不允许**用「词」拆（护栏二：词只做叶子）。
+    """
     best = None
-    for dim in DIMS:
+    dims = DIMS + ((WORD_DIM,) if allow_word else ())
+    for dim in dims:
         vals: dict[str, list] = {}
         for state, ok, bad in rows:
             got = dict(parts_of(state)).get(dim)
@@ -150,19 +167,32 @@ def extract(rows, path=(), depth: int = 0) -> Node:
     if depth >= 3:                                   # 硬上限，防意外
         node.stopped = "深度上限（3）"
         return node
-    best = split_once(rows)
+    best = split_once(rows, allow_word=(depth >= WORD_MIN_DEPTH))
     if best is None:
         node.stopped = f"没有值得拆的条件（差 < {MIN_GAP:.0%} 或提升 < {MIN_GAIN:.0%}）"
         return node
     my_path = path + ((best["dim"], best["value"]),)
     # ★ 记下**这条分界线本身**（钉子二：匹配时要用它，不是用 path 的显示串）
     node.dim, node.value = best["dim"], best["value"]
+    if best["dim"] == WORD_DIM:
+        # ★ S35 护栏三：**词分支只产生「=这个词」一支**，「其余」留给**上一层**
+        #   （不退回根）—— 于是"没有这个词的个案"和"有这个词的个案"各得其所，不互相污染。
+        kid = _leaf_of(best["side"], my_path)
+        node.kids.append(kid)
+        return node
     # ★ 先各自拆、再往下递归（组合拆后置）
     for label, side in (("=" + best["value"], best["side"]),
                         ("≠" + best["value"], best["rest"])):
         kid = extract(side, my_path + ((label, ""),), depth + 1)
         kid.path = my_path + ((label, ""),)
         node.kids.append(kid)
+    return node
+
+
+def _leaf_of(rows, path) -> Node:
+    """把一批个案直接做成叶子（不再往下拆 —— 护栏二：词只做叶子）。"""
+    node = Node(path=path, ok=sum(r[1] for r in rows), bad=sum(r[2] for r in rows))
+    node.stopped = "词分支（叶子，不再往下拆）"
     return node
 
 
@@ -203,6 +233,10 @@ def match(root: Node, state: str) -> Node:
         got = parts.get(node.dim)
         if got is None:
             return node                      # 这一维它没有 → 停在这一层
+        if len(node.kids) == 1:
+            # ★ S35：**词分支只有「=这个词」一支** —— 不匹配就**停在这一层**
+            #   （= 退回**上一层**，正是护栏三要的"其余各得其所"）
+            return node if got != node.value else node.kids[0]
         node = node.kids[0] if got == node.value else node.kids[1]
     return node
 

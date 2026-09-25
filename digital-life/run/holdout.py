@@ -41,6 +41,13 @@ except Exception:
     pass
 
 import ledger.extract as ex                                   # noqa: E402
+import zlib                                                   # noqa: E402
+
+
+def hold_of(state: str, act: str) -> bool:
+    """★ S36：稳定的 80/20 切法 —— **不能用 `hash()`**（它对字符串默认随机化，
+    同一份数据每次跑切出不同的两半 → "复现"那条判据是假的，实测踩过）。"""
+    return zlib.crc32(f"{state}|{act}".encode("utf-8")) % 5 == 0
 
 
 def _load_school():
@@ -77,8 +84,7 @@ def rows_of(exp, action: str, holdout: bool) -> list:
         st = exp.case(state, act)
         if st is None:
             continue
-        if (hash((state, act)) % 5 == 0) != holdout:
-            continue
+        if (hold_of(state, act)) != holdout:            continue
         out.append((state, st.get("ok", 0), st.get("bad", 0)))
     return out
 
