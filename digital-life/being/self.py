@@ -71,6 +71,8 @@ class Being:
         self.use_policy = "plain"
         # ★ S43（评审）：三个预警指标的埋点
         self.policy_stats = {"same": 0, "diff": 0, "significant": 0, "no_ref": 0}
+        # ★ S45 步骤2b：**「选了」vs「真的进决策了」** —— 数「`policy` 白选（匹配到根）」的比例
+        self.policy_eff = {"picked": 0, "effective": 0}
         self.digest = Digest()
         self.last_digest: dict | None = None
         self.claims = ClaimLedger()             # 说法账（谁说过什么）
@@ -192,6 +194,14 @@ class Being:
                     pool=POLICIES).action
             choice = self.nerves.choose(state, self.experience, self.meta, self.rng,
                                         policy=self.use_policy)
+            # ★ S45 步骤2b：**「选了 mix/gate」 vs 「`look` 真的返回了 mix/gate」** ——
+            #   `Choice.source` 就是 `look` 返回的 `src`；
+            #   若前者 ≫ 后者 → **`policy` 白选了**（那些情境匹配到根，条件不参与）→
+            #   即评审说的「**只记了个账，决策还是走原来的路**」。
+            if self.use_policy in ("mix", "gate"):
+                self.policy_eff["picked"] += 1
+            if choice.source in ("mix", "gate"):
+                self.policy_eff["effective"] += 1
             self.soft_decisions += 1
 
         # ④ 说一件事（S14）—— **在动手之前**把话喊出去。
