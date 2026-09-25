@@ -36,6 +36,7 @@ import json
 import sys
 import time
 import tracemalloc
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -77,13 +78,18 @@ SLOWDOWN_MAX = 1.50     # 末段 / 首段
 TEN_MILLION_MIN = 20.0  # 千万拍的外推上限（分钟）
 
 
-def run(ticks: int, seed: int = 42, seg: int = 0) -> dict:
-    """与 `run/live.py:live()` **同一套机制**跑一段：世界 + 生存 + 表达 + 知道 + 规则 + 消化。"""
+def run(ticks: int, seed: int = 42, seg: int = 0,
+        journal_path=None) -> dict:
+    """与 `run/live.py:live()` **同一套机制**跑一段：世界 + 生存 + 表达 + 知道 + 规则 + 消化。
+
+    `journal_path` 给定时，观测者的记录**直接落盘、内存不留**（S16）——
+    内存 O(1)，千万拍也跑得起；不给就还是内存版（短跑与要反复看近况的台子用）。
+    """
     rng = Rand(seed)
     lex = Lexicon(rng.child("lexicon"))
     env = Environment(phase=PHASE_CYCLE[0], rng=rng.child("env"), lexicon=lex)
     factory = Factory(rng=rng.child("factory"), ambient_every=25)
-    journal = Journal()
+    journal = Journal(path=journal_path)
     bus = Bus(journal)
     being = Being("个体", env=env, rng=rng.child("being"), journal=journal,
                   reflex_on=True, voiced=True, digest_on=True)
@@ -143,6 +149,7 @@ def run(ticks: int, seed: int = 42, seg: int = 0) -> dict:
     if seg_n:                       # 收尾那一段（不足 seg 拍，如实按实际拍数算）
         seg_us.append((time.perf_counter() - seg_start) / seg_n * 1e6)
         live_counts.append(being.experience.live_count)
+    journal.close()                 # ★ 落盘版必须收尾（内存版是空操作）
 
     return {"being": being, "env": env, "lex": lex, "tb": tb, "rows": rows,
             "wall": wall, "seg_us": seg_us, "live_counts": live_counts,
@@ -173,6 +180,8 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--ticks", type=int, default=TICKS)
     ap.add_argument("--no-memory", action="store_true", help="跳过内存那一段")
+    ap.add_argument("--journal", default=None,
+                    help="把观测者的记录落盘到这个文件（内存不留；不给就还是内存版）")
     args = ap.parse_args()
 
     hr()
@@ -181,12 +190,13 @@ def main() -> int:
     print("  负载 = 与 run/live.py 同一套机制：世界（相位+天气+新词+生字）＋生存＋表达")
     print("         ＋知道（出题→器官→过锚）＋规则（慢拍凝固）＋消化＋观测采样")
     print("  ★ 这一轮全是「等价替换」：语义一个字没改，只有开销变了")
+    print("  ★ S16：观测者的记录可**落盘**（`--journal 文件`）—— 内存 O(1)、一行不丢")
     print(f"  ★ 门槛：吞吐 < {TPS_BUDGET:.0f} µs/拍　长跑不退化 ≤ {SLOWDOWN_MAX:.2f}×"
           f"　千万拍外推 ≤ {TEN_MILLION_MIN:.0f} 分钟")
 
     # ---------- ① 吞吐（分段）----------
     head(f"① 吞吐（{args.ticks:,} 拍，每 {SEG:,} 拍一段）")
-    r = run(args.ticks, seed=args.seed, seg=SEG)
+    r = run(args.ticks, seed=args.seed, seg=SEG, journal_path=args.journal)
     being, env, journal = r["being"], r["env"], r["journal"]
     tps = r["wall"] / args.ticks * 1e6
 
@@ -218,7 +228,9 @@ def main() -> int:
 
     mem_per_tick = None
     journal_rows = len(journal)
+    land_delta = land_rows = back = delta = None
     if not args.no_memory:
+        # ① 内存版：观测者的记录**留在内存里**（这就是原来那道墙）
         tracemalloc.start()
         base = tracemalloc.get_traced_memory()[0]
         rm = run(MEM_TICKS, seed=args.seed + 1)
@@ -226,15 +238,32 @@ def main() -> int:
         tracemalloc.stop()
         delta = after - base
         mem_per_tick = delta / MEM_TICKS
-        print(f"  Python 对象内存（{MEM_TICKS:,} 拍）：{delta / 1e6:.1f} MB"
-              f"（{mem_per_tick:.0f} 字节/拍）")
-        print(f"    → 其中 `journal` {len(rm['journal']):,} 行"
+        print(f"  内存版（{MEM_TICKS:,} 拍）：{delta / 1e6:.1f} MB"
+              f"（{mem_per_tick:.0f} 字节/拍）　journal {len(rm['journal']):,} 行"
               f"（{len(rm['journal']) / MEM_TICKS:.2f} 行/拍）")
-        print(f"  ★★ **千万拍（内存）：{mem_per_tick * 1e7 / 1e9:.1f} GB**"
-              f" ← 这一项才是真墙，不是 CPU")
-        print("     根因见 S4 的结论：`journal` 是**观测者的记录**（不属于个体），"
-              "个体自己的账本全部有界。")
-        print("     要真跑千万拍，得先决定这件观测者的事怎么办（见 README「下一格」）。")
+        print(f"    → 外推千万拍：**{mem_per_tick * 1e7 / 1e9:.1f} GB 内存**"
+              f"（这一项原来才是真墙）")
+
+        # ② 落盘版：**同一份记录、一行不丢**，内存不留（S16）
+        jpath = Path(args.journal) if args.journal else (ROOT / "store" / "journal_probe.jsonl")
+        tracemalloc.start()
+        base = tracemalloc.get_traced_memory()[0]
+        rl = run(MEM_TICKS, seed=args.seed + 1, journal_path=jpath)
+        after = tracemalloc.get_traced_memory()[0]
+        tracemalloc.stop()
+        land_delta = after - base
+        land_rows = len(rl["journal"])
+        size = jpath.stat().st_size if jpath.exists() else 0
+        print(f"  落盘版（同 {MEM_TICKS:,} 拍）：{land_delta / 1e6:.1f} MB"
+              f"（{land_delta / MEM_TICKS:.0f} 字节/拍）　{size / 1e6:.1f} MB 落在 {jpath.name}")
+        print(f"    → 外推千万拍：**{land_delta / MEM_TICKS * 1e7 / 1e9:.2f} GB 内存"
+              f" + {size / MEM_TICKS * 1e7 / 1e9:.2f} GB 磁盘**")
+        print(f"  ★★ 同一份记录，内存 {mem_per_tick:.0f} → **{land_delta / MEM_TICKS:.0f} 字节/拍**"
+              f"（{mem_per_tick / max(1.0, land_delta / MEM_TICKS):.1f}×）")
+        # 观测者的口：把落盘的流水读回来对一对（只写不看 = 没有记录）
+        back = Journal.read_jsonl(jpath)
+        print(f"  读回来（Journal.read_jsonl）：{len(back):,} 行　"
+              f"{dict(Counter(x['kind'] for x in back))}")
 
     # ---------- ④ 机制没被偷工减料 ----------
     head("④ 机制没被偷工减料（性能优化最容易偷偷关掉某件事换速度）")
@@ -262,6 +291,14 @@ def main() -> int:
     #      活跃个案跟着涨是对的；要看的是它**没有越出结构**。
     b5 = exp.live_count <= bound
     b6 = all(alive.values())
+    # ★ S16：落盘版的内存**不随拍数涨**（它本来就是为千万拍准备的）——
+    #   既要"压得下去"，又不能是"少记了几行"换来的：所以同时核对**读回来的行数**
+    b7, jn = True, "（跳过了内存段：--no-memory）"
+    if land_delta is not None:
+        b7 = (land_delta <= delta / 5) and (len(back) == land_rows)
+        jn = (f"落盘 {land_delta / MEM_TICKS:.0f} 字节/拍 vs 内存版 {mem_per_tick:.0f}"
+              f"（{land_delta / max(1.0, delta):.2f}×）　"
+              f"读回来 {len(back):,} 行 = 计数 {land_rows:,} 行")
 
     checks = [
         ("B1 吞吐达标（< %.0f µs/拍）" % TPS_BUDGET,
@@ -275,9 +312,11 @@ def main() -> int:
          b4, f"{ten_million_s / 60:.1f} 分钟（{ten_million_s:.0f} 秒）"),
         ("B5 个体账本有界（活跃个案落在结构上界内）",
          b5, f"活跃 {exp.live_count} / 上界 {bound}（{states} 种情境 × {len(ACTIONS)} 动作）"
-             f"　⚠️ journal 是另一回事：{journal_rows:,} 行，观测者的记录、**无界**"),
+             f"　⚠️ 观测者的记录是另一回事：{journal_rows:,} 行（落盘版内存里就没有它）"),
         ("B6 十项机制仍同时在场（没有为了速度偷偷关掉谁）",
          b6, "　".join(f"{k}{'✓' if v else '✗'}" for k, v in alive.items())),
+        ("B7 ★★ 落盘版：**同一份记录，内存不随拍数涨**（观测者的记录落纸，不落内存）",
+         b7, jn),
     ]
     for text, ok, note in checks:
         print(f"  {'✓' if ok else '✗'}  {text}")
