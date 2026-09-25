@@ -29,6 +29,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 
 MIN_SAMPLES = 20
@@ -197,15 +198,20 @@ def match(root: Node, state: str) -> Node:
 
 
 def cond_value(root: Node, state: str) -> float | None:
-    """★ S29 模式 B：从**条件树**读这个情境的结论（**对错比 → 收益**）。
+    """★ S31（评审钉子二）：叶子结论 = **对数几率**，不再是拍的 `(rate−0.5)×4`。
 
-    ⚠️ 这是【拍的】映射：50% 对错 → 0；100% → +2；0% → −2。
-       （先跑一版看参与率与准确率，再决定要不要调。）
+        value = log((ok + 0.5) / (bad + 0.5))
+
+    ★ 为什么换掉那个拍的映射：
+      · **无 scale 参数**（少了"为什么是 4 不是 2"这种拍出来的数）；
+      · 概率的**标准映射**，与下一步的贝叶斯收缩天然兼容；
+      · `+0.5` 平滑 —— 否则 `ok=0` 或 `bad=0` 时会爆。
+    ★ 钉子三：**只改叶子结论，不动 `view` 的接口** —— 值域变化在这里内部消化。
     """
     lf = match(root, state)
     if lf is None or lf.n == 0:
         return None
-    return (lf.rate - 0.5) * 4.0
+    return math.log((lf.ok + 0.5) / (lf.bad + 0.5))
 
 
 def harvest(exp, action: str) -> Node | None:
