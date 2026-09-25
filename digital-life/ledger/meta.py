@@ -26,21 +26,27 @@
 from __future__ import annotations
 
 from core.tuning import MIN_STATES
-from .experience import ALWAYS, Experience
+from .experience import ALWAYS, Experience, factor_of
 
 
 class MetaLedger:
-    def __init__(self, min_states: int = MIN_STATES) -> None:
+    def __init__(self, min_states: int = MIN_STATES, factor_on: bool = False) -> None:
         if min_states < 2:
             raise ValueError("至少要两个情境才谈得上'条件'")
         self.min_states = min_states
+        self.factor_on = factor_on              # ★ S24：要不要按「情境的因子」分门别类
         self._book: dict[str, dict] = {}
         self.retired: list[tuple] = []          # 被归并吸收的个案（归档凭证）
         self.digested = 0                       # 被消化掉多少条
         self._seen_n: dict[str, int] = {}       # 上次归并时该动作的笔数（O(1) 快速出口）
 
     # -- 归并 ------------------------------------------------------------
-    def try_merge(self, exp: Experience, action: str) -> dict | None:
+    def _key(self, action: str, factor: str):
+        """账的键：因子关着就是**动作本身**（行为逐字不变），开着才带因子（S24）。"""
+        return (action, factor) if self.factor_on else action
+
+    def try_merge(self, exp: Experience, action: str,
+                  state: str | None = None) -> dict | None:
         """看看这个动作的材料够不够归并。够就合成元经验，返回它；不够返回 None。
 
         ⚠️ 这里每拍都会被调一次，而 `live_of()` 是 O(情境数) —— 是**热点**。
@@ -61,6 +67,11 @@ class MetaLedger:
         #   不排除的话它会被当场吃掉：字层是**混装证据**（兽果/兽火/兽岩混一起），
         #   均益有正有负 → 一触发归并就整个进归档 → **它永远攒不住东西**（实测踩到）。
         live = {s: st for s, st in live.items() if not s.endswith("*")}
+        factor = factor_of(state) if (self.factor_on and state) else "any"
+        if self.factor_on:
+            # ★ S24：**只归并同一个因子下的情境** —— 元经验从此有了「类别」这一维。
+            #   于是「饿的时候有对手」和「饿的时候没对手」不会再被混成一类。
+            live = {s: st for s, st in live.items() if factor_of(s) == factor}
         if len(live) < self.min_states:          # 双保险：计数与账本必须永远一致
             return None                          # 只有一个情境 → 条件还没分化
 
@@ -68,12 +79,12 @@ class MetaLedger:
         if not (min(means.values()) < 0.0 < max(means.values())):
             return None                          # 均益没异号 → 不是元经验的材料
 
-        m = self._book.get(action)
+        m = self._book.get(self._key(action, factor))
         if m is None:
             # 质变发生：无条件的旧结论被"分情境的结论"取代
             m = {"per_state": {}, "subsumed": 0, "obs": 0,
                  "revisions": 0, "last_signs": None, "retired_always": 0}
-            self._book[action] = m
+            self._book[self._key(action, factor)] = m
             old = exp.archive((ALWAYS, action))
             if old is not None:
                 m["retired_always"] = 1
@@ -97,7 +108,7 @@ class MetaLedger:
 
     # -- 读 --------------------------------------------------------------
     def view(self, state: str, action: str) -> float | None:
-        m = self._book.get(action)
+        m = self._book.get(self._key(action, factor_of(state) if self.factor_on else "any"))
         if m is None:
             return None
         st = m["per_state"].get(state)
@@ -105,15 +116,16 @@ class MetaLedger:
             return None
         return st["net"] / st["n"]
 
-    def conclusion(self, action: str) -> dict | None:
-        """把它长出来的结论写成一句人话（报告用）。"""
-        m = self._book.get(action)
+    def conclusion(self, account_key) -> dict | None:
+        """把它长出来的结论写成一句人话（报告用）。`account_key` = 账上的键
+        （因子关着时就是动作名；开着时是 `(动作, 因子)`）。"""
+        m = self._book.get(account_key)
         if m is None:
             return None
         good = [s for s, st in m["per_state"].items() if st["net"] / max(1, st["n"]) > 0]
         bad = [s for s, st in m["per_state"].items() if st["net"] / max(1, st["n"]) <= 0]
         return {
-            "action": action,
+            "action": account_key[0] if isinstance(account_key, tuple) else account_key,
             "per_state": {s: round(st["net"] / max(1, st["n"]), 2) for s, st in m["per_state"].items()},
             "good": sorted(good), "bad": sorted(bad),
             "subsumed": m["subsumed"], "obs": m["obs"],

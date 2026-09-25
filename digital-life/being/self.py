@@ -32,7 +32,8 @@ class Being:
                  calling: bool = False, call_effect: bool = True,
                  digest_on: bool = True, blind_anchor: bool = False,
                  min_samples: int = MIN_SAMPLES, coarse_decay: float = COARSE_DECAY,
-                 solidify_every: int = SOLIDIFY_EVERY, char_level: bool = False) -> None:
+                 solidify_every: int = SOLIDIFY_EVERY, char_level: bool = False,
+                 factor_on: bool = False) -> None:
         self.name = name
         self.env = env
         self.rng = rng
@@ -52,7 +53,7 @@ class Being:
                                      min_samples=min_samples, coarse_decay=coarse_decay,
                                      char_level=char_level)
         self.solidify_every = solidify_every
-        self.meta = MetaLedger()
+        self.meta = MetaLedger(factor_on=factor_on)   # ★ S24（默认关 → 行为逐字不变）
         self.digest = Digest()
         self.last_digest: dict | None = None
         self.claims = ClaimLedger()             # 说法账（谁说过什么）
@@ -213,11 +214,11 @@ class Being:
                 self.experience.record(state, say.action, net_say)
             if self.merge_on:
                 # 个案攒够异号材料就归并成元经验（1 替 N）
-                self.meta.try_merge(self.experience, choice.action)
+                self.meta.try_merge(self.experience, choice.action, state)
                 if call is not None:
-                    self.meta.try_merge(self.experience, call)
+                    self.meta.try_merge(self.experience, call, state)
                 if say is not None:
-                    self.meta.try_merge(self.experience, say.action)
+                    self.meta.try_merge(self.experience, say.action, state)
         if choice.source == "meta":
             self.meta_used += 1
 
@@ -322,7 +323,7 @@ class Being:
             # “不信”会和“信了但错”一起被否决，它就没法表达这个偏好 —— S6 踩过。）
             self.experience.record(state, use, 0.2)
             if self.merge_on:
-                self.meta.try_merge(self.experience, use)
+                self.meta.try_merge(self.experience, use, state)
             return {"used": False, "organ": organ.name, "verified": ok, "why": why}
 
         # ④ 用出去了 —— 对错由世界判（它自己还是看不到）
@@ -338,7 +339,7 @@ class Being:
         self.claims.used_one(wrong=not right)
         self.experience.record(state, use, net)
         if self.merge_on:
-            self.meta.try_merge(self.experience, use)
+            self.meta.try_merge(self.experience, use, state)
         return {"used": True, "organ": organ.name, "verified": ok,
                 "right": right, "net": net, "why": why}
 
