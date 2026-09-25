@@ -99,7 +99,8 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
          organs: bool = True, voice: bool = True, exam: bool = True,
          char_level: bool = False, factor_on: bool = False,
          revalue_on: bool = False, peer: str | None = None,
-         out: list | None = None, peer_lo: float | None = None):
+         out: list | None = None, peer_lo: float | None = None,
+         peer_seed: bool = False):
     rng = Rand(seed)
     lex = Lexicon(rng.child("lexicon"))
     env = Environment(phase=PHASE_CYCLE[0], rng=rng.child("env"), lexicon=lex)
@@ -122,6 +123,7 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
     curve: list[tuple[int, float]] = [(0, exam_score(being, paper, lex, tb))] if exam else []
     # ★ S25-B：同伴（同一个世界 —— 只在"看得见/看不见"上不同）
     partner = None
+    seed_signal = [0]        # ★ S25-B 乙臂判据：**甲自己**在危险处境下走 seek 的次数
     if peer is not None:
         partner = Being("同伴", env=env, rng=rng.child("peer"), learn=True,
                         reflex_on=True, voiced=voice, drive_lo=peer_lo)
@@ -129,6 +131,15 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
         partner.hint_wins = 0       # ★ S25-B：采纳后**疼认了**的次数（net > 0）
         partner.free_trials = 0     # 自主试的次数（非候选）
         partner.free_wins = 0       # 自主试成功的次数
+        if peer_seed:
+            # ★ S25-B 乙臂（评审「方式一」）：**给它一批甲没有的初始经验** ——
+            #   唯一变量就是「经验起点」；其余全同（同世界 / 同工具 / 同路由 / 同驱动 / 同种子）。
+            #   内容：**在危险处境下 seek 是好的**（甲自己从没试过那条路）。
+            for w in ("兽果", "兽火", "水", "响"):
+                for es in ("rich", "lean"):
+                    st = f"{es}+danger+{w}#full"
+                    for _ in range(8):
+                        partner.experience.record(st, "seek", 5.0)
 
     prev = None
     for i in range(ticks):
@@ -158,6 +169,9 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
             bus.publish("world.event", ev)
         env.step()
         r = being.tick(inbox, t, slow=tk.slow)
+        # ★ S25-B 乙臂判据：**甲自己**有没有在危险处境下走 seek（它从没被教过这条路）。
+        if "danger" in r.get("state", "") and r.get("action") == "seek":
+            seed_signal[0] += 1
         # ★ S25-B：**另一个个体站在同一个世界里**（`peer`）。
         #   "hint" = 它能**看见甲刚做了什么**（候选）；"blind" = 同样一起跑，但**看不见**。
         #   两臂差别**只在"看不看得见"** —— 对照才干净。
@@ -181,6 +195,7 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
     # ★ 返回值**一个字不变**（调用点很多）；同伴经 `out` 带出去。
     if out is not None:
         out.append(partner)
+        out.append(seed_signal[0])
     return env, being, lex, tb, curve, paper
 
 
