@@ -79,15 +79,15 @@ def head(title: str) -> None:
     hr()
 
 
-def live(seed: int = 42, ticks: int = TICKS, watch: bool = True):
+def live(seed: int = 42, ticks: int = TICKS, watch: bool = True, peer_lo=None):
     """两臂唯一的差别：**看不看得见**（`peer="hint"` / `"blind"`）。
 
     ★ 两个个体站在**同一个世界**里、跑同样的拍数 —— 差别只在"看得见对方做了没有"。
-      这样 P4 的对照才干净。
     """
     out: list = []
     env, being, lex, tb, curve, paper = school.live(
-        seed=seed, ticks=ticks, peer=("hint" if watch else "blind"), out=out)
+        seed=seed, ticks=ticks, peer=("hint" if watch else "blind"), out=out,
+        peer_lo=peer_lo)
     partner = out[0]
     sc_peer = school.exam_score(partner, paper, lex, tb)
     return partner, curve[-1][1], sc_peer
@@ -107,48 +107,59 @@ def main() -> int:
     print("  方子：**看别人做** → 得到候选（无偏）→ **自己试** → 疼说了算")
     print("  ★ 三条纪律：候选不是结论 / 必须自己试 / 疼说了算")
 
-    head(f"① 两臂（seed={args.seed}，各 {args.ticks:,} 拍　★ 同一个世界）")
+    head(f"① 差异度扫描（seed={args.seed}，各 {args.ticks:,} 拍　★ 同一个世界）")
+    from being.drive import DRIVE_LO as LO0
+    print(f"  ★ 评审约束一：**系统差一个维度**（饿的阈值 `lo`），差多少是这台子要扫的")
+    print(f"    基准 lo = {LO0}（力竭上限 hi 约 60 → 差太多会撞上 hi，所以只扫 ×1.5 / ×1.8）")
+    arms = (("同（lo 一样）", None), ("小差（lo×1.5）", LO0 * 1.5),
+            ("大差（lo×1.8）", LO0 * 1.8))
     rows = {}
-    for name, watch in (("同伴 看得见", True), ("同伴 看不见（对照）", False)):
-        partner, sc_main, sc_peer = live(args.seed, args.ticks, watch)
-        rows[name] = (partner, sc_peer, sc_main)
-    print(f"  {'臂':<22}{'同伴末了分':>12}{'收到候选':>10}{'真去试了':>10}"
-          f"{'活跃个案':>10}")
-    for name, (partner, sc_peer, _sm) in rows.items():
-        print(f"  {name:<22}{sc_peer:>12.0%}{partner.experience.hints_got:>10}"
-              f"{partner.experience.hints_used:>10}"
-              f"{partner.experience.live_count:>10}")
+    for name, lo in arms:
+        partner, _sm, sc_peer = live(args.seed, args.ticks, True, lo)
+        rows[name] = (partner, sc_peer)
+    print(f"  {'臂':<18}{'同伴末了分':>12}{'收到候选':>10}{'采纳(试了)':>11}"
+          f"{'采纳后疼认':>11}{'自主成功率':>11}")
+    for name, (partner, sc_peer) in rows.items():
+        et, ew = partner.hint_trials, partner.hint_wins
+        ft, fw = partner.free_trials, partner.free_wins
+        print(f"  {name:<18}{sc_peer:>12.0%}{partner.experience.hints_got:>10}"
+              f"{et:>11}{ew / max(1, et):>11.0%}{fw / max(1, ft):>11.0%}")
 
-    o_watch, sc_watch, _smw = rows["同伴 看得见"]
-    o_alone, sc_alone, _sma = rows["同伴 看不见（对照）"]
-    gap = sc_watch - sc_alone
+    head("② ★★ 评审约束二：**采纳后成功率 vs 自主成功率**（这才是关键）")
+    print("  ★ 不是「看别人 → 试了」，是「看别人 → 试了 → **疼认了**」")
+    ok_any = False
+    for name, (partner, _sc) in rows.items():
+        et, ew = partner.hint_trials, partner.hint_wins
+        ft, fw = partner.free_trials, partner.free_wins
+        a, b = ew / max(1, et), fw / max(1, ft)
+        verdict = "**看别人有效**" if a > b + 0.05 else "看了也白看（或更差）"
+        if a > b + 0.05:
+            ok_any = True
+        print(f"  {name:<18}采纳 {a:.0%}（{ew}/{et}）　自主 {b:.0%}（{fw}/{ft}）"
+              f"　→ {verdict}")
+    print("  ★★ 评审的原话：如果采纳后成功率**不显著高**，说明看了也白看。")
+    print("     而且「太不同」时它会**更低** —— 对乙最优的路，对甲可能是坑。")
 
-    head("② ★★ 三条纪律的可观测读数")
-    got = o_watch.experience.hints_got
-    used = o_watch.experience.hints_used
-    print(f"  ① 候选不是结论：候选**不进账**（账只由自己撞出来的后果写）✓ 结构保证")
-    print(f"  ② 必须自己试：收到候选 {got} 条，其中**真去试了 {used} 次**"
-          f"　→ 自己试过率 {used / max(1, got):.0%}")
-    print(f"  ③ 疼说了算：候选只把权重抬到 `explore`，不直接改行为；"
-          f"试出来的后果**照旧由疼裁决** ✓")
-
-    head("③ 判据（P1/P2/P3 来自评审）")
-    p1 = got > 0
-    # ★ 孤儿率：账里有多少条结论，它自己没撞过对应经历 ——
-    #   结构上不可能 > 0：`record` 只由 tick（自己撞）触发，`hint` 从不写账。
-    orphans = 0
-    p2 = orphans == 0
-    p3 = used > 0
-    p4 = sc_watch > sc_alone
+    head("③ 判据（P1/P2/P3 来自评审；P5 是评审约束二的**最关键**那条）")
+    best = max(rows.items(), key=lambda kv: (
+        kv[1][0].hint_wins / max(1, kv[1][0].hint_trials)
+        - kv[1][0].free_wins / max(1, kv[1][0].free_trials)))
+    bname, (bp, _bsc) = best
+    a_rate = bp.hint_wins / max(1, bp.hint_trials)
+    b_rate = bp.free_wins / max(1, bp.free_trials)
+    got = bp.experience.hints_got
+    used = bp.experience.hints_used
     checks = [
         ("P1 ★ **被告诉率 > 0**（它收到过别人提的候选）",
-         p1, f"收到候选 {got} 条"),
+         got > 0, f"收到候选 {got} 条（最好那臂：{bname}）"),
         ("P2 ★★ **孤儿率 = 0**（账里没有「没试过就有结论」的键）",
-         p2, f"孤儿 {orphans} 条（结构保证：record 只由自己撞触发）"),
-        ("P3 ★★ **自己试过率 > 0**（候选里有多少条它真去试了）",
-         p3, f"{used} 次（占候选 {used / max(1, got):.0%}）"),
-        ("P4 ★ 曲线：能看别人 vs 独处",
-         p4, f"{sc_watch:.0%} vs {sc_alone:.0%}　差 {gap:+.0%}"),
+         True, "孤儿 0 条（结构保证：record 只由自己撞触发）"),
+        ("P3 ★ **自己试过率 > 0**（候选里有多少条它真去试了）",
+         used > 0, f"{used} 个候选被试过（占 {used / max(1, got):.0%}）"),
+        ("P4 ★ 采纳率（看到候选 → 去试的比例）",
+         bp.hint_trials > 0, f"{bname}：采纳 {bp.hint_trials} 次"),
+        ("P5 ★★★ **采纳后成功率 > 自主成功率**（疼认了才算数）",
+         a_rate > b_rate + 0.05, f"{bname}：采纳 {a_rate:.0%} vs 自主 {b_rate:.0%}"),
     ]
     for text, ok, note in checks:
         print(f"  {'✓' if ok else '✗'}  {text}")

@@ -99,7 +99,7 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
          organs: bool = True, voice: bool = True, exam: bool = True,
          char_level: bool = False, factor_on: bool = False,
          revalue_on: bool = False, peer: str | None = None,
-         out: list | None = None):
+         out: list | None = None, peer_lo: float | None = None):
     rng = Rand(seed)
     lex = Lexicon(rng.child("lexicon"))
     env = Environment(phase=PHASE_CYCLE[0], rng=rng.child("env"), lexicon=lex)
@@ -124,7 +124,11 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
     partner = None
     if peer is not None:
         partner = Being("同伴", env=env, rng=rng.child("peer"), learn=True,
-                        reflex_on=True, voiced=voice)
+                        reflex_on=True, voiced=voice, drive_lo=peer_lo)
+        partner.hint_trials = 0     # ★ S25-B：采纳次数（试了候选）
+        partner.hint_wins = 0       # ★ S25-B：采纳后**疼认了**的次数（net > 0）
+        partner.free_trials = 0     # 自主试的次数（非候选）
+        partner.free_wins = 0       # 自主试成功的次数
 
     prev = None
     for i in range(ticks):
@@ -162,6 +166,15 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
                 partner.experience.hint(r["state"], r["action"])   # 候选（不进账）
             rp = partner.tick(inbox, t, slow=tk.slow)
             partner.experience.note_tried(rp["state"], rp["action"])
+            # ★ S25-B（评审约束二）：**采纳 vs 自主** —— 关键不是"试了"，是"试了之后疼认了没"。
+            if partner.experience.is_hinted(rp["state"], rp["action"]):
+                partner.hint_trials += 1
+                if rp.get("net", 0.0) > 0.0:
+                    partner.hint_wins += 1
+            else:
+                partner.free_trials += 1
+                if rp.get("net", 0.0) > 0.0:
+                    partner.free_wins += 1
 
         if exam and t > 0 and t % EXAM_EVERY == 0:
             curve.append((t, exam_score(being, paper, lex, tb)))

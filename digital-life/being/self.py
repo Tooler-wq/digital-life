@@ -33,7 +33,8 @@ class Being:
                  digest_on: bool = True, blind_anchor: bool = False,
                  min_samples: int = MIN_SAMPLES, coarse_decay: float = COARSE_DECAY,
                  solidify_every: int = SOLIDIFY_EVERY, char_level: bool = False,
-                 factor_on: bool = False, revalue_on: bool = False) -> None:
+                 factor_on: bool = False, revalue_on: bool = False,
+                 drive_lo: float | None = None) -> None:
         self.name = name
         self.env = env
         self.rng = rng
@@ -60,7 +61,8 @@ class Being:
         self.invokes = 0                        # 问过几次器官
         self.index = Index()
         self.reflex = ReflexArc()
-        self.drive = Drive(rng=rng.child("drive"))
+        self.drive = Drive(rng=rng.child("drive"),
+                           **({} if drive_lo is None else {"lo": drive_lo}))
         self.pain = Pain()
         self.attribution = Attribution()
 
