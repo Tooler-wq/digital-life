@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import math
 import sys
 import zlib
 from collections import defaultdict
@@ -61,6 +62,12 @@ DIM_POOL = ("天气", "词", "状态", "档位")
 #     —— 选中的总是"运气最好的"，不是"期望最好的"。
 DIM_MIN_N = 30
 DIM_SIGNIFICANCE = 0.05
+
+# ★★ S56 第三颗钉（评审 #38）：`DIM_MARGIN` **按样本量算，不许拍** ——
+#   验证集 86 个 → 二项标准误 ≈ 5%；**拍的 3% < 标准误，治不住噪声**。
+#   阈值 = `DIM_MARGIN_K × se`，`se = sqrt(0.25 / n_valid)`。
+#   样本越多 → 阈值越松（**这是对的** —— 样本多时选择偏差小）。
+DIM_MARGIN_K = 1.0
 
 # ★ 已知答案（S52 手工测出来的），用来当**靶子** —— 看它学不学得出来
 KNOWN = {
@@ -222,9 +229,31 @@ def main() -> int:
         scores[d] = (g, rel, v)
         print(f"  {d:<6}{g:>12.1%}{rel:>+14.1%}{n_v:>9}{tag:>14}")
 
-    # ★★ 钉子二的核心：**宁可"不选"，也不选"最大的那个"**
-    cands = [d for d in DIM_POOL if scores[d][2] > 0]
-    best = max(cands, key=lambda d: scores[d][1]) if cands else None
+    # ★★ 三段判据（评审 #38）：
+    #   ① 显著优于 baseline **且** 明显优于第二名 → **选**
+    #   ② 只过第一关（比第二名没高多少）→ **不选**（信号不够强）
+    #   ③ 连 baseline 都没显著优于 → **不选**（没信号）
+    #   ★ `margin` 由**样本量**给：`se = sqrt(0.25 / n_valid)`，`margin = K × se`。
+    n_valid = len(va)
+    se = math.sqrt(0.25 / max(1, n_valid))
+    margin = DIM_MARGIN_K * se
+    ranked = sorted(DIM_POOL, key=lambda d: -scores[d][1])
+    gap = (scores[ranked[0]][1] - scores[ranked[1]][1]) if len(ranked) > 1 else 0.0
+    top = ranked[0]
+    if scores[top][2] <= 0:
+        best, why = None, f"③ **没信号**（{top} 连 baseline 都没显著优于）"
+    elif gap <= margin:
+        best, why = None, (f"② **信号不够强**（{top} 比第二名只高 {gap:.1%}"
+                           f" ≤ margin {margin:.1%}）")
+    else:
+        best, why = top, (f"① **胜出**（{top} 比第二名高 {gap:.1%}"
+                          f" > margin {margin:.1%}）")
+    head("③ 三段判据的落点（margin 由样本量算，不是拍的）")
+    print(f"  验证集 {n_valid} 个 → se = sqrt(0.25/{n_valid}) = **{se:.1%}**"
+          f"　→ margin = {DIM_MARGIN_K} × se = **{margin:.1%}**")
+    print(f"  前两名：{ranked[0]} {scores[ranked[0]][1]:+.1%} / "
+          f"{ranked[1]} {scores[ranked[1]][1]:+.1%}　差 {gap:.1%}")
+    print(f"  → {why}")
     head("③ 判据1：它选出的维度 vs **已知答案**（S52 手工测的靶子）")
     known, note = KNOWN.get(args.action, (None, "（没测过）"))
     chosen = best if best is not None else "（**不选** —— 没有显著更优的）"
