@@ -28,6 +28,7 @@ class Being:
                  nerves: Nerves | None = None, learn: bool = True,
                  merge_on: bool = True, condition_blind: bool = False,
                  reflex_on: bool = False, voiced: bool = False,
+                 calling: bool = False, call_effect: bool = True,
                  digest_on: bool = True, blind_anchor: bool = False,
                  min_samples: int = 8, coarse_decay: float = 0.85,
                  solidify_every: int = 100) -> None:
@@ -40,6 +41,8 @@ class Being:
         self.condition_blind = condition_blind  # True  = 拔掉“经验带条件”
         self.reflex_on = reflex_on              # True  = 开启反射快路径（S3）
         self.voiced = voiced                    # True  = 会开口（S6：把内在状态说出来）
+        self.calling = calling                  # True  = 会「叫词」（S14：说一件关于世界的事）
+        self.call_effect = call_effect          # False = **世界不听**（对照实验用：叫了不生效）
         self.digest_on = digest_on              # True  = 会把账本消化回可控大小
         self.blind_anchor = blind_anchor        # True  = **没有锚**（对照实验用）
         self.nerves = nerves if nerves is not None else Nerves()
@@ -71,8 +74,28 @@ class Being:
         # 否则“永不改”的个体（learn=False）根本没有账，就永远不会疼。
         self._pit_trace: dict[tuple[str, str], int] = {}
         self.said = 0                           # 开过多少次口
+        # ★ S14 叫词：它能说出的东西，由**它见过什么**决定
+        self._seen_words: list[str] = []        # 最近见过的词（它能想到的）
+        self.call_pool_size = 4                 # 池的上限（元参数：池无界 → 决策成本爆炸）
+        self.tries = 0                          # 开口叫了几次
+        self.calls = 0                          # 其中被世界听见了几次（真的到场）
+        self.call_net = 0.0                     # 叫词一共为它挣（亏）了多少
 
     # ------------------------------------------------------------------
+    def _see_word(self) -> None:
+        """记住世界里**当下那个东西叫什么** —— 它能说出的，由它见过什么决定。
+
+        ★ 说不出没见过的东西：池由**经历**喂。
+        ⚠️ 池有上限（元参数 `call_pool_size`）：见过的东西多了，能想到的是
+           **最近那几个**。理由：池若随经历无界增长，每拍的决策成本跟着爆 ——
+           S5 已经量过一次（账本变大 → 吞吐变慢）。
+        """
+        w = getattr(self.env, "word", "")
+        if not w or (self._seen_words and self._seen_words[0] == w):
+            return
+        self._seen_words = [w] + [x for x in self._seen_words if x != w]
+        del self._seen_words[self.call_pool_size:]
+
     def tick(self, events, t: int, slow: bool = False) -> dict:
         # ① 驱力自己漂 —— 活着本身就在消耗，不需要理由
         self.drive.step()
@@ -100,11 +123,43 @@ class Being:
             choice = self.nerves.choose(state, self.experience, self.meta, self.rng)
             self.soft_decisions += 1
 
-        # ④ 世界执行：后果由法则给，不由它自己宣布
-        got, mod = self.env.take(choice.action)
-        net_act = net_of(choice.action, got, mod)
+        # ④ 说一件事（S14）—— **在动手之前**把话喊出去。
+        #    喊出去的东西真的到场，所以这一拍的法则就跟着变了。
+        call = None
+        state_call = None
+        net_call = 0.0
+        if self.calling:
+            self._see_word()
+            # ⚠️ 池里**不放当下这个词**：叫一个已经在场的东西 ≡ 不说
+            #    （什么都没改变）。这不是限制，是化简 —— 它想说的应该是
+            #    "我希望世界变成什么"，而不是复述眼前这个样子。
+            pool = ("不说",) + tuple(f"叫:{w}" for w in self._seen_words
+                                    if w != self.env.word)
+            if len(pool) > 1:
+                # ★ 它得知道**自己这一拍要做什么**，才学得出「要抢的时候该叫谁」——
+                #   和 S6 的 `#hungry` 同一个道理：看不见，就说不出来。
+                state_call = f"{state}#做:{choice.action}"
+                pick = self.nerves.choose(state_call, self.experience, self.meta,
+                                          self.rng, pool=pool)
+                call = pick.action
+                self.tries += 1
+                before = self.env.mod_for(choice.action)   # 假如没叫，法则会怎么收
+                if call != "不说" and self.call_effect:
+                    if self.env.hear(call[2:]):
+                        self.calls += 1
+                # ★ 精确的边际后果：世界听见了（词换了）就有差；没听见，差就是 0。
+                #   这个数由**法则**算（前后各问一次），不是谁编的收益表。
+                net_call = self.env.mod_for(choice.action) - before
+                self.call_net += net_call
 
-        # ④' 表达 —— 把内在状态说出去。
+        # ⑤ 世界执行：后果由法则给，不由它自己宣布
+        got, mod = self.env.take(choice.action)
+        # ★★ 拆账（S14）：法则这一次给的修正里含的是**叫来之后**的那个词。
+        #    所以从动作的账里减去"叫"挣来的那一份 —— 动作的功劳归动作、
+        #    叫词的归叫词，两笔之和**正好**是它实际拿到的（不重复计，也不吞掉）。
+        net_act = net_of(choice.action, got, mod) - net_call
+
+        # ⑤' 表达 —— 把内在状态说出去。
         #    ★★ **同一个引擎**：同一本账、同一套疼、同一套元经验（万物皆可经验）——
         #       不为“表达”另造一套机制。
         #    ★ 它**不占**生存动作的机会：总纲说“把内在状态说出来”是追加，不是替代。
@@ -115,12 +170,12 @@ class Being:
             net_say = echo_answer_of(self.drive, say.action)
             self.said += 1
 
-        net = net_act + net_say
+        net = net_act + net_call + net_say
 
-        # ⑤ 后果改变驱力（说话的回声也算后果）
+        # ⑥ 后果改变驱力（说话的回声也算后果）
         self.drive.feed(net)
 
-        # ⑥ 疼 —— 不只是“饿不饿”，还看“**改没改**”（§5.4 ⑤）
+        # ⑦ 疼 —— 不只是“饿不饿”，还看“**改没改**”（§5.4 ⑤）
         #    同一个坑又踩一次 → 过程疼涨；换了路 → 消退；换得更糟 → base 立刻上去
         pit_key = (state, choice.action)
         in_pit = net_act < 0.0 and self._pit_trace.get(pit_key, 0) > 0
@@ -130,7 +185,7 @@ class Being:
         sig = self.pain.sense(self.drive, in_pit=in_pit, switched=switched)
         self._prev_action = choice.action
 
-        # ⑦ 打脸：经验说"这么做有赚"，实测却亏了
+        # ⑧ 打脸：经验说"这么做有赚"，实测却亏了
         punched = (choice.expected is not None
                    and choice.expected > 0.0 and net_act < 0.0)
         if punched:
@@ -141,36 +196,41 @@ class Being:
                 "source": choice.source,
             })
 
-        # ⑧ 归因：如实标注"这次说不说得清"（环境翻脸不算它的账）
+        # ⑨ 归因：如实标注"这次说不说得清"（环境翻脸不算它的账）
         certain = all(e.modifiable for e in events) if events else True
         trace = self.attribution.trace(t, state, choice, got, net, sig, certain)
 
-        # ⑨ 记进账本 —— 全系统唯一的写入点（账只追加）
+        # ⑩ 记进账本 —— 全系统唯一的写入点（账只追加）
         if self.learn:
             self.experience.record(state, choice.action, net_act)
+            if call is not None:
+                # ★ 「叫」单独记一笔（键带 `#做:` —— 说什么，要看它正在做什么）
+                self.experience.record(state_call, call, net_call)
             if say is not None:
                 # ★ “说的什么”单独记一笔：否则学到的是“做 + 说”的混合物
                 self.experience.record(state, say.action, net_say)
             if self.merge_on:
                 # 个案攒够异号材料就归并成元经验（1 替 N）
                 self.meta.try_merge(self.experience, choice.action)
+                if call is not None:
+                    self.meta.try_merge(self.experience, call)
                 if say is not None:
                     self.meta.try_merge(self.experience, say.action)
         if choice.source == "meta":
             self.meta_used += 1
 
-        # ⑨' 走了反射，就把结果回写给反射弧：改了强化 / 急疼大削 / 慢疼小磨
+        # ⑩' 走了反射，就把结果回写给反射弧：改了强化 / 急疼大削 / 慢疼小磨
         if self.reflex_on and choice.source == "reflex":
             ref = self.reflex.fire(state)
             if ref is not None:
                 self.reflex.settle(ref, net, sig.acute)
 
-        # ⑩ 归档
+        # ⑪ 归档
         self.units += 1
         if self.journal is not None:
             self.journal.append("tick", **trace, action=choice.action, punched=punched)
 
-        # ⑪ 慢路径：隔若干拍回头想（总纲 §5.4 ② 的慢疼通道）
+        # ⑫ 慢路径：隔若干拍回头想（总纲 §5.4 ② 的慢疼通道）
         if slow:
             self.reflect(t)
 
@@ -178,6 +238,7 @@ class Being:
             "t": t, "state": state, "action": choice.action, "source": choice.source,
             "expected": choice.expected, "got": got, "net": net,
             "say": (say.action if say is not None else None), "net_say": net_say,
+            "call": call, "net_call": net_call, "heard": self.calls,
             "hungry": hungry_now,
             "pain": sig.level, "acute": sig.acute, "chronic": sig.chronic,
             "punched": punched, "certain": certain,
@@ -280,6 +341,10 @@ class Being:
                 "right": right, "net": net, "why": why}
 
     # ------------------------------------------------------------------
+    def seen_words(self) -> list[str]:
+        """最近见过的词（**只读**，给观测与验收用）—— 它能说出的由经历决定。"""
+        return list(self._seen_words)
+
     def pit_trace_keys(self) -> list[tuple[str, str]]:
         """踩过坑的痕迹（**只读**，给观测用；与学不学无关）。"""
         return list(self._pit_trace.keys())
@@ -289,6 +354,7 @@ class Being:
             "name": self.name, "units": self.units,
             "punches": self.punches, "thoughts": self.thoughts,
             "meta_used": self.meta_used, "said": self.said,
+            "tries": self.tries, "calls": self.calls, "call_net": round(self.call_net, 2),
             "digested": self.experience.digested + self.meta.digested,
             "invokes": self.invokes, "claims": self.claims.snapshot(),
             "fast_hits": self.fast_hits, "soft_decisions": self.soft_decisions,

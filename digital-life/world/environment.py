@@ -56,7 +56,8 @@ class Environment:
         self.rng = rng
         self.shifts = 0          # 相位迁移次数（只增）
         self.weather_shifts = 0  # 天气变化次数（只增）
-        self.word_shifts = 0     # 换词次数（只增）
+        self.word_shifts = 0     # **世界自己**换词次数（只增；S14 叫来的不算，见 hear）
+        self.called = 0          # 被它叫到场几次（S14；只增）
         self.words_seen: set[str] = {word} if word else set()
 
     # -- 自检：把最贵的坑固化在这里 ---------------------------------------
@@ -132,6 +133,27 @@ class Environment:
         if word:
             self.words_seen.add(word)
 
+    def hear(self, word: str) -> bool:
+        """它说出了一件事 —— 世界的**当下词**真的换成它说的那个（S14）。
+
+        ★ 这是「说」的物理作用：不是谁给它记一笔收益，是世界的法则**当场变了**
+          （它的情境、它的净收益都跟着变）。后果因此有真来源。
+
+        ⚠️ 只认词表里的词 —— 胡编的词，世界听不懂，不到场（也就没有后果）。
+        ⚠️ 已经在场的词，说了等于没说（没有改变，也就没有后果）。
+        ⚠️ **不动 `word_shifts`**：那本账记的是"世界自己换词"，
+           否则 S5/S13 的读数会被它污染。
+        """
+        from .calling import knows
+        if not knows(word, self.lexicon):
+            return False
+        if word == self.word:
+            return False
+        self.word = word
+        self.words_seen.add(word)
+        self.called += 1
+        return True
+
     def take(self, action: str) -> tuple[float, float]:
         """执行动作。返回 `(拿到多少, 法则对净收益的修正)`。
 
@@ -139,7 +161,7 @@ class Environment:
           只如实回报"拿到了什么"和"法则这一次额外收/退多少"。
         """
         if action in PHASES[self.phase].get("broken", ()):
-            return 0.0, self._extra_mod(action)      # 法则点名：这个动作在这段坏掉了
+            return 0.0, self.mod_for(action)      # 法则点名：这个动作在这段坏掉了
         spec = ACTIONS[action]
         if spec["kind"] == "stock":
             got = min(spec["amount"], self.stock)
@@ -148,10 +170,15 @@ class Environment:
             got = self.flow
         else:
             got = 0.0
-        return got, self._extra_mod(action)
+        return got, self.mod_for(action)
 
-    def _extra_mod(self, action: str) -> float:
-        """法则的额外修正 = 天气 + 当下这个词的脾气。"""
+    def mod_for(self, action: str) -> float:
+        """法则对**这一个动作**的额外修正 = 天气 + 当下这个词的脾气。
+
+        ★ 公开出来，是为了让 S14 的「叫词」能**如实地**拆账：
+          叫之前问一次、叫之后问一次，两者之差就是那一句话的因果贡献 ——
+          由法则自己算，不由谁去编（个体看不到这个数，它只看得到疼）。
+        """
         if self.lexicon is not None:
             wmod = self.lexicon.mod_of_word(self.word)
         else:
@@ -163,4 +190,5 @@ class Environment:
                 "word": self.word, "state": self.state, "stock": round(self.stock, 2),
                 "shifts": self.shifts, "weather_shifts": self.weather_shifts,
                 "word_shifts": self.word_shifts, "words_seen": len(self.words_seen),
+                "called": self.called,
                 "lexicon": (self.lexicon.snapshot() if self.lexicon is not None else None)}

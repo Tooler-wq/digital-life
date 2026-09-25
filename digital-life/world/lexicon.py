@@ -47,6 +47,8 @@ CHAR_TRAITS = BASE_CHARS
 ROOTS: list[str] = ["".join(sorted(p)) for p in combinations(CHAR_TRAITS, 2)]
 ALL_WORDS: list[str] = list(ROOTS) + [a + b for a, b in combinations(ROOTS, 2)]
 WORDS_TOTAL = len(ALL_WORDS)
+# "世界认不认得这个词"要能 O(1) 回答 —— S14 的「叫词」每拍都要问一次。
+WORDS_SET: set[str] = set(ALL_WORDS)
 
 
 def split_roots(word: str) -> list[str]:
@@ -113,6 +115,11 @@ class Lexicon:
     def _refresh(self) -> None:
         names = sorted(self.chars)
         self._words: list[str] = list(names) + [a + b for a, b in combinations(names, 2)]
+        self._word_set: set[str] = set(self._words)
+
+    def knows(self, word: str) -> bool:
+        """世界认不认得这个词 —— 认得的，叫了才会到场（S14）。"""
+        return bool(word) and word in self._word_set
 
     @property
     def n_chars(self) -> int:
