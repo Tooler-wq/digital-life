@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import sys
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -54,6 +55,8 @@ def _load_school():
 
 school = _load_school()
 
+from core.rand import Rand                            # noqa: E402
+
 TICKS = 120_000
 SCALES = (10_000, 50_000, 200_000)
 
@@ -70,8 +73,56 @@ def char_items(being) -> dict[str, dict]:
     return out
 
 
+def hit_rate(being, rows, lex, samples: int = 24) -> tuple[int, int]:
+    """**只在一批给定的题上**量它答对了几道（给 ⑤ 的对照用）。"""
+    from world.weather import best_actions
+
+    rng = Rand(20240925)
+    n = right = 0
+    for env_state, weather, word, flag in rows:
+        state = f"{env_state}+{weather}+{word}#{flag}"
+        best = best_actions(weather, env_state, word, lex)
+        picks = Counter(being.nerves.choose(state, being.experience, being.meta, rng).action
+                        for _ in range(samples))
+        n += 1
+        right += 1 if sum(k for a, k in picks.items() if a in best) == samples else 0
+    return n, right
+
+
 def run_arm(seed: int, ticks: int, char_level: bool):
     return school.live(seed=seed, ticks=ticks, char_level=char_level)
+
+
+def catch_rate(being, paper, lex, samples: int = 24) -> dict:
+    """**分流误截率**（评审①）：「被字层接住、但这一题答错了」的比例。
+
+    ★★ 为什么这是个要紧的数：字层是**贪心的分类器**（同首字的词全归一类）。
+       若它把不相关的情境分到一起，那些情境就被**误截**了 ——
+       它们被字层接住之后，**永远走不到归并那一步**（元经验的反思轮不到它们）。
+
+    ★ 旧架构为这个病流过血（`legacy/README-v1.md` §25.2）：「共同词**不跨词边界**」
+      —— 放行会一小时裂出 12 个**碎桶**（分得太细）；这里防的是反方向：**分得太粗 / 分错**。
+    """
+    from world.weather import best_actions
+
+    rng = Rand(20240925)                     # 固定骰子 → 可复现
+    out = {"char_n": 0, "char_bad": 0, "word_n": 0, "word_bad": 0, "char_rows": []}
+    for env_state, weather, word, flag in paper:
+        state = f"{env_state}+{weather}+{word}#{flag}"
+        best = best_actions(weather, env_state, word, lex)
+        picks = Counter(being.nerves.choose(state, being.experience, being.meta, rng).action
+                        for _ in range(samples))
+        pick = picks.most_common(1)[0][0]
+        src = being.nerves.look(state, pick, being.experience, being.meta)[1]
+        right = sum(n for a, n in picks.items() if a in best) == samples
+        if src.endswith("*"):                        # 靠**字层**答的
+            out["char_n"] += 1
+            out["char_bad"] += 0 if right else 1
+            out["char_rows"].append((env_state, weather, word, flag))
+        elif src.count("+") == 2:                    # 靠「同类词层」答的（档位+天气+词）
+            out["word_n"] += 1
+            out["word_bad"] += 0 if right else 1
+    return out
 
 
 def hr(n: int = 100) -> None:
@@ -101,9 +152,11 @@ def main() -> int:
     head(f"① 两臂（seed={args.seed}，各 {args.ticks:,} 拍）")
     arms = {"甲 有字层级": True, "乙 没有字层级": False}
     res = {}
+    papers = {}
     for name, cl in arms.items():
         env, being, lex, tb, curve, paper = run_arm(args.seed, args.ticks, cl)
         res[name] = (being, lex, curve, char_items(being))
+        papers[name] = paper
     print(f"  {'臂':<14}{'末了分':>9}{'字层条目':>10}{'元经验':>8}{'活跃个案':>10}"
           f"{'情境':>8}{'字池':>7}")
     for name, (being, lex, curve, ci) in res.items():
@@ -141,7 +194,32 @@ def main() -> int:
               f"{curve2[-1][1]:>9.0%}")
     print(f"  → 字层条目：{' → '.join(str(x) for x in grew)}")
 
-    head("⑤ 判据")
+    head("⑤ ★★ 分流误截率（评审①：字层会不会把情境**接错**）")
+    cr_c = catch_rate(b_char, papers["甲 有字层级"], _lex_c)
+    cr_p = catch_rate(b_plain, papers["乙 没有字层级"], _lex_p)
+    if cr_c["char_n"] == 0:
+        print("  甲臂：没有一道题靠字层答 —— 说明字层还没被用上（或全被更细的层接走了）")
+    else:
+        rate = cr_c["char_bad"] / cr_c["char_n"]
+        print(f"  甲 有字层级：靠字层答 {cr_c['char_n']:>3} 题，其中答错 {cr_c['char_bad']:>3} 题"
+              f"　→ **误截率 {rate:.0%}**")
+        # ★★ 这一行才是判决：**同一批题**，没有字层时（退到天气层）答得怎么样
+        n_b, ok_b = hit_rate(b_plain, cr_c["char_rows"], _lex_p)
+        print(f"  乙 没有字层：**同一批 {n_b} 题**，靠天气层答对 {ok_b:>3} 题"
+              f"　→ 正确率 {ok_b / max(1, n_b):.0%}")
+        verdict = ("字层**接对了**（比退到天气层强）" if ok_b / max(1, n_b) < 1.0 - rate
+                   else "★ 字层**接错了**（还不如退到天气层 → 该往回收粒度）")
+        print(f"  → 判决：{verdict}")
+    if cr_p["word_n"]:
+        print(f"  乙 没有字层级：靠同类词层答 {cr_p['word_n']:>3} 题，"
+              f"答错 {cr_p['word_bad']:>3} 题　→ 误截率 {cr_p['word_bad'] / cr_p['word_n']:.0%}"
+              f"（**对照**：字层该比它更差一点，因为它更粗）")
+    print("  ★ 误截的定义：**被字层接住、但这一题答错了** ——")
+    print("    那些情境被字层接住后，就**永远走不到归并那一步**（元经验的反思轮不到它们）。")
+    print("  ★ 旧架构为这个病流过血：`legacy/README-v1.md` §25.2「共同词**不跨词边界**」")
+    print("    —— ⚠️ **禁自我级联**：字层也只有这一层，不许再按字级联出「字字的层」。")
+
+    head("⑥ 判据")
     r1 = curve_c[-1][1] > curve_p[-1][1]
     r2 = gap >= 0.03
     r3 = len(ci_c) > 0
