@@ -205,7 +205,10 @@ class Being:
 
         # ⑩ 记进账本 —— 全系统唯一的写入点（账只追加）
         if self.learn:
-            self.experience.record(state, choice.action, net_act)
+            # ★ S25：`fresh=` —— 这一拍是不是**它自愿试的**（`explore` 抽中）。
+            #   只有自愿的后果才算"干净证据"，才配翻案（选出来的那部分含选择偏差）。
+            self.experience.record(state, choice.action, net_act,
+                                   fresh=choice.source == "explore")
             if call is not None:
                 # ★ 「叫」单独记一笔（键带 `#做:` —— 说什么，要看它正在做什么）
                 self.experience.record(state_call, call, net_call)

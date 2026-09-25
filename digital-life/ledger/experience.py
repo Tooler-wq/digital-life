@@ -26,9 +26,7 @@ from functools import lru_cache
 
 ALWAYS = "always"
 
-REVALUE_ALPHA = 0.02   # ★ S25：新旧加权（每来一条新经历，老证据就打一次折）
-#   等效「最近 ~50 条」—— 于是**一条关键新经历能压过一堆陈旧的一致经历**，
-#   又不会像「最近 8 条」那样被单拍噪声主导（实测踩过：那样读数变成噪声，-6%）。
+REVALUE_MIN_FRESH = 3  # ★ S25：干净证据（自愿试过的）至少攒这么多条，才配翻案
 
 
 def _sign(x: float) -> int:
@@ -151,7 +149,8 @@ class Experience:
         self.digested = 0        # 被消化掉多少条（只增：历史不丢，只是不占地方了）
 
     # -- 写（唯一入口，只追加）-------------------------------------------
-    def record(self, state: str, action: str, net: float) -> None:
+    def record(self, state: str, action: str, net: float,
+               fresh: bool = False) -> None:
         # ★ 性能（S15）：原来的 `setdefault` 每拍都要**先构造一个新的默认 dict
         #   再把它丢掉** —— 巨量跑的时候这是白烧的分配。改成 get + 惰性创建，
         #   行为一字不变：同一个键第一次出现时才建，键的插入顺序也不变。
@@ -179,17 +178,18 @@ class Experience:
                         grp.add(action)
             st["n"] += 1
             st["net"] += net
-            if self.revalue_on:
-                # ★ S25 翻案：**指数加权**（老证据打折，但**永不消失**）——
-                #   于是「一条关键的新经历」能压过「一百条陈旧的一致经历」。
-                #   账仍是**只追加**：`w` / `wnet` 只增，一个字都不删。
-                # ⚠️ 试过「最近 8 条」的硬窗口 —— 单拍 net 方差大，8 条均值全是噪声，
-                #    读数变随机 → 能力 -6%（那 56 次"翻案"也是假翻案）。加权才是稳的。
-                before = _sign(st["wnet"] / st["w"]) if st.get("w") else 0
-                st["w"] = st.get("w", 0.0) * (1.0 - REVALUE_ALPHA) + 1.0
-                st["wnet"] = st.get("wnet", 0.0) * (1.0 - REVALUE_ALPHA) + net
-                after = _sign(st["wnet"] / st["w"])
-                if before != 0 and before != after:
+            if self.revalue_on and fresh:
+                # ★ S25：**只有「自愿试过」的证据才进干净账**（`fresh`）。
+                #   为什么：`n`/`net` 里的证据是**它自己选出来的**（选择偏差）——
+                #   它避开一个动作之后，还会去试的场合只剩「躲不掉的那些」，
+                #   于是读数被「我避开它」污染（实测：always⊕seek 累计 +3.54 而加权 −3.74，
+                #   能力 −5%）。
+                #   `fresh` = 这一拍是 `explore` 抽中的 → **无偏** ✓
+                #   账仍是只追加：`w` / `wnet` 只增，一个字不删。
+                st["w"] = st.get("w", 0.0) + 1.0
+                st["wnet"] = st.get("wnet", 0.0) + net
+                # 翻案：干净证据的符号与全部证据的符号不同 → 旧结论是偏差造成的
+                if st["w"] >= REVALUE_MIN_FRESH and _sign(st["wnet"]) != _sign(st["net"]):
                     self.revalues += 1
             if net > 0:
                 st["ok"] += 1
@@ -309,13 +309,16 @@ class Experience:
         return None
 
     def mean_of(self, st: dict) -> float:
-        """读一个（组）个案：默认用**累计**；`revalue_on` 时用**指数加权**（S25）。
+        """读一个（组）个案：默认用**累计**；`revalue_on` 时让**干净证据**说话（S25）。
 
-        ★ 不开时与原来一字不差（`st["net"] / st["n"]`）；
-          开着时老证据一直打折 → **一条新经历就能翻案**（而旧账一条没删）。
+        ★ 不开时与原来一字不差（`st["net"] / st["n"]`）。
+        ★ 开着时：全部证据（`n`/`net`）**含选择偏差** —— 它避开一个动作后，
+          还会去试的场合只剩「躲不掉的那些」。而**自愿试过的那些**（`w`/`wnet`）是无偏的。
+          → 两者**异号**时以**干净证据**为准 = **翻案**（旧结论是偏差造成的）。
         """
-        if self.revalue_on and st.get("w"):
-            return st["wnet"] / st["w"]
+        if self.revalue_on and st.get("w", 0.0) >= REVALUE_MIN_FRESH:
+            if _sign(st["wnet"]) != _sign(st["net"]):
+                return st["wnet"] / st["w"]
         return st["net"] / st["n"]
 
     def live_of(self, action: str) -> dict[str, dict]:
