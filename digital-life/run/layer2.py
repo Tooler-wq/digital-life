@@ -214,7 +214,7 @@ def main() -> int:
         print(f"  第二层精度 {hit_h / max(1, tot_h):.0%} − 基线 {base_h:.0%} "
               f"= **留出提升 {layer2_ho:+.0%}**")
 
-    head("④ 判据（我加严的那条）")
+    head("④ 判据")
     checks = [
         ("L1 第二层的提升 > 0（路径确实携带信息）",
          layer2_ho > 0, f"{layer2_ho:+.0%}"),
@@ -224,6 +224,21 @@ def main() -> int:
     for text, ok, note in checks:
         print(f"  {'✓' if ok else '✗'}  {text}")
         print(f"       {note}")
+
+    # ★★★ 残差假说的三分支 —— **台子自己判**（评审要求：「别跑完再解释」）
+    head("⑤ 残差假说（B 的收益 = 第一层没吃掉的残差）：三分支**自动判定**")
+    cover = tot_h / max(1, sum(r[1] + r[2] for r in ho2))
+    print(f"  覆盖 {cover:.0%}　键数（全体）{len(rows2)}　"
+          f"第一层留出 {h1 - acc(layer1, ho1)[1]:+.0%}　第二层留出 {layer2_ho:+.0%}")
+    if tot_h == 0 or len(rows2) < 2:
+        verdict = ("★ **解释 B：没原料**（覆盖 0 或键数太少）→ "
+                   "**0 增益不是残差假说的反例**")
+    elif layer2_ho > 0:
+        verdict = "★ **残差假说成立**（覆盖 > 0 且增益 > 0）"
+    else:
+        verdict = "★ **解释 A：残差大，但 B 没用**（覆盖 > 0 且增益 ≈ 0）"
+    print(f"  → {verdict}")
+
     passed = sum(1 for _t, ok, _n in checks if ok)
     print()
     print(f"  判据合计：{passed} / {len(checks)} ✓")
