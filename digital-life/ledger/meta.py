@@ -130,6 +130,26 @@ class MetaLedger:
         return m
 
     # -- 读 --------------------------------------------------------------
+    def cond_gate(self, state: str, action: str) -> float | None:
+        """★ S37（评审）：**门控**（否决器）—— 取代混合。
+
+        评审的证据：分支分布是「**极端并存**」（0% / 5% / 90% / 94% / 100%），
+        那是**分裂**，不是"均值的细化" → 混合器会稀释它，门控保留它。
+        """
+        if not self.extract_on:
+            return None
+        root = self._cond_root.get(action)
+        if root is None:
+            return None
+        from .extract import cond_gate
+        v = cond_gate(root, state)
+        if v is None:
+            return None
+        self.cond_used += 1
+        if v < 0:
+            self.cond_hit += 1          # "否决"命中次数（观测用）
+        return v
+
     def cond_view(self, state: str, action: str) -> float | None:
         """★ S29 模式 B：**个案薄时，条件树参战**（钉子三：触发是"薄"，不是"空白"）。
 

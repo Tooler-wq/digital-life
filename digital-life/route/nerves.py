@@ -77,16 +77,15 @@ class Nerves:
         v = exp.view(state, action)
         if v is not None:
             mean, n, key = v
-            # ★ S33 模式 C（评审）：**加权混合**，不是「薄就替换」。
-            #   mix = (n·个案 + k·条件) / (n + k)　　k = DECIDE_K
-            #   ★ n=0 → 完全信条件；n→∞ → 完全信个案；中间**平滑过渡**（贝叶斯收缩）。
-            #   ⚠️ 于是**不再需要「薄」的阈值** —— 公式自己处理（评审："更精确的框架"）。
-            #   ★ 评审：`n·case + k·cond` 对两臂的**缩放不敏感**（同乘 α 只整体缩放），
-            #     所以**先用旧映射就行**，不必先换叶子结论。
+            # ★ S37（评审）：**条件是否决器，不是混合器** ——
+            #   证据：分支分布是「**极端并存**」（0% / 5% / 90% / 94% / 100%），
+            #   混合会**稀释**极端信号；门控**保留**它
+            #   （评审原话："0% 不是 0.0 的值，是**否决信号**"）。
+            #   ★ 否决值 = −1.0 → 下一行 `mean < 0` → **自动触发 `dead` 一票否决**。
             if meta is not None and meta.extract_on:
-                cv = meta.cond_view(state, action)
-                if cv is not None:
-                    return (n * mean + ex.DECIDE_K * cv) / (n + ex.DECIDE_K), "mix"
+                g = meta.cond_gate(state, action)
+                if g is not None:
+                    return g, "gate"
             # ★ S24 阶段一：因子层该排在「**字层之后、天气层之前**」
             #   （评审失败点 4：字层比因子层更细，两层**不并列，是嵌套**）。
             #   所以：阶梯给的若是**比因子更粗**的那几级（天气 / 档位 / always），

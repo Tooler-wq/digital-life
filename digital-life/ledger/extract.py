@@ -42,6 +42,33 @@ MIN_GAIN = 0.02
 #   两个目标不同，不该共用一根旋钮 —— 先扫 `DECIDE_K`，不扫 `MIN_SAMPLES`。
 DECIDE_K = 20
 
+# ★ S37（评审）：**条件是否决器，不是混合器**
+#   证据：`hide` 的分支分布是「**极端并存**」—— 0% / 5% / 90% / 94% / 100%。
+#   混合器假设条件"渐进"（混进去是微调）；实际是"否决性"的（要么全对要么全错）。
+#   ★ "0% 不是 0.0 的值，是**否决信号**" —— 这才是"对/错"的正确形态。
+VETO_RATE = 0.2      # 低于它 → **否决**（【拍的】先跑默认值，别一上来就扫）
+BOOST_RATE = 0.9     # 高于它 → **强化**
+VETO_VALUE = -1.0    # 否决时返回它 → `choose` 里 mean < 0 → **自动触发 `dead` 一票否决**
+BOOST_VALUE = 5.0    # 强化时返回它（【拍的】）
+
+
+def cond_gate(root: Node, state: str) -> float | None:
+    """★ S37：**条件门控** —— 返回 `None`（不参与）/ 否决值 / 强化值。
+
+    ★ 与 `cond_value`（连续混合）的区别：
+      混合把「0% 的分支」当成一个**低值去平均** → **稀释信号**；
+      门控把「0% 的分支」当成**否决信号** → **保留信号**。
+    """
+    lf = match(root, state)
+    if lf is root or lf.n == 0:
+        return None                      # 根 / 没样本 → 不参与
+    r = lf.rate
+    if r < VETO_RATE:
+        return VETO_VALUE                # 否决
+    if r > BOOST_RATE:
+        return BOOST_VALUE               # 强化
+    return None                          # 中间区 → 个案说话
+
 # ★ S32：叶子结论用哪一套映射（为了对照「对数几率有没有进步」）
 #   False = 对数几率 log((ok+0.5)/(bad+0.5))　True = 旧的 (rate−0.5)×4
 OLD_MAP = False
