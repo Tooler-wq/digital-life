@@ -26,6 +26,15 @@ from functools import lru_cache
 
 ALWAYS = "always"
 
+REVALUE_ALPHA = 0.02   # ★ S25：新旧加权（每来一条新经历，老证据就打一次折）
+#   等效「最近 ~50 条」—— 于是**一条关键新经历能压过一堆陈旧的一致经历**，
+#   又不会像「最近 8 条」那样被单拍噪声主导（实测踩过：那样读数变成噪声，-6%）。
+
+
+def _sign(x: float) -> int:
+    """数的符号（−1 / 0 / +1）。"""
+    return 1 if x > 0 else (-1 if x < 0 else 0)
+
 
 @lru_cache(maxsize=4096)
 def factor_of(state: str) -> str:
@@ -109,7 +118,7 @@ def ladder(state: str) -> tuple[str, ...]:
 class Experience:
     def __init__(self, condition_blind: bool = False,
                  min_samples: int = 8, coarse_decay: float = 0.85,
-                 char_level: bool = False) -> None:
+                 char_level: bool = False, revalue_on: bool = False) -> None:
         self.condition_blind = condition_blind      # True = 拔掉"经验带条件"这个能力
         # ★ 回退的两把旋钮（S12 情境层级）：
         #   min_samples —— 细层样本到多少才配“直接用”（不够就往下退）
@@ -118,6 +127,10 @@ class Experience:
         self.coarse_decay = coarse_decay
         # ★ S23：要不要那一层「把词压成首字」（默认关 —— 现有行为逐字不变）
         self.char_level = char_level
+        # ★ S25：要不要**按最近窗口重估**（默认关 —— 现有行为逐字不变）。
+        #   开着时：一条新的关键经历能**压过一百条陈旧的一致经历** = 翻案。
+        self.revalue_on = revalue_on
+        self.revalues = 0        # ★ 翻案次数：旧结论的**符号**被一条新经历改掉
         self._live: dict[tuple[str, str], dict] = {}
         self._archived: list[dict] = []
         self._n_by_action: dict[str, int] = {}      # O(1) 判断“这个动作有没有新东西”
@@ -166,6 +179,18 @@ class Experience:
                         grp.add(action)
             st["n"] += 1
             st["net"] += net
+            if self.revalue_on:
+                # ★ S25 翻案：**指数加权**（老证据打折，但**永不消失**）——
+                #   于是「一条关键的新经历」能压过「一百条陈旧的一致经历」。
+                #   账仍是**只追加**：`w` / `wnet` 只增，一个字都不删。
+                # ⚠️ 试过「最近 8 条」的硬窗口 —— 单拍 net 方差大，8 条均值全是噪声，
+                #    读数变随机 → 能力 -6%（那 56 次"翻案"也是假翻案）。加权才是稳的。
+                before = _sign(st["wnet"] / st["w"]) if st.get("w") else 0
+                st["w"] = st.get("w", 0.0) * (1.0 - REVALUE_ALPHA) + 1.0
+                st["wnet"] = st.get("wnet", 0.0) * (1.0 - REVALUE_ALPHA) + net
+                after = _sign(st["wnet"] / st["w"])
+                if before != 0 and before != after:
+                    self.revalues += 1
             if net > 0:
                 st["ok"] += 1
             elif net < 0:
@@ -279,9 +304,19 @@ class Experience:
             # 最细的那一级要求样本够；退下去的层只要借得到就行
             if i == 0 and st["n"] < self.min_samples:
                 continue
-            mean = st["net"] / st["n"]
+            mean = self.mean_of(st)
             return mean * (self.coarse_decay ** i), st["n"], src
         return None
+
+    def mean_of(self, st: dict) -> float:
+        """读一个（组）个案：默认用**累计**；`revalue_on` 时用**指数加权**（S25）。
+
+        ★ 不开时与原来一字不差（`st["net"] / st["n"]`）；
+          开着时老证据一直打折 → **一条新经历就能翻案**（而旧账一条没删）。
+        """
+        if self.revalue_on and st.get("w"):
+            return st["wnet"] / st["w"]
+        return st["net"] / st["n"]
 
     def live_of(self, action: str) -> dict[str, dict]:
         """某个动作在各情境下的活跃个案（不含 unconditional 键）。"""

@@ -97,7 +97,8 @@ def exam_score(being, exam, lex, toolbox=None) -> float:
 
 def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
          organs: bool = True, voice: bool = True, exam: bool = True,
-         char_level: bool = False, factor_on: bool = False):
+         char_level: bool = False, factor_on: bool = False,
+         revalue_on: bool = False):
     rng = Rand(seed)
     lex = Lexicon(rng.child("lexicon"))
     env = Environment(phase=PHASE_CYCLE[0], rng=rng.child("env"), lexicon=lex)
@@ -106,7 +107,8 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
     bus = Bus(journal)
     being = Being("个体", env=env, rng=rng.child("being"), journal=journal,
                   reflex_on=True, voiced=voice, learn=learn,
-                  char_level=char_level, factor_on=factor_on)   # ★ S23 / S24（默认都关）
+                  char_level=char_level, factor_on=factor_on,
+                  revalue_on=revalue_on)   # ★ S23 / S24 / S25（默认都关）
     tb = default_toolbox() if organs else None
     clock = Clock(slow_every=10)
     word_rng = rng.child("words")
