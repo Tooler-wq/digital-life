@@ -35,6 +35,9 @@ class MetaLedger:
             raise ValueError("至少要两个情境才谈得上'条件'")
         self.min_states = min_states
         self.factor_on = factor_on              # ★ S24：要不要按「情境的因子」分门别类
+        # ★ S24 阶段一：抽象层的**使用计数**（台子要量「模式 C 使用率」）
+        self.mode_exact = 0        # ① 精确命中（那个 state 自己被归并过 → 实证，不打折）
+        self.mode_abstract = 0     # ③ 抽象独立作答（那个 state 没被归并过 → 用类别的汇总）
         self._book: dict[str, dict] = {}
         self.retired: list[tuple] = []          # 被归并吸收的个案（归档凭证）
         self.digested = 0                       # 被消化掉多少条
@@ -108,13 +111,41 @@ class MetaLedger:
 
     # -- 读 --------------------------------------------------------------
     def view(self, state: str, action: str) -> float | None:
+        """看那个动作在这个情境下值多少（**只认实证**：这个 state 自己被归并过）。
+
+        ⚠️ S24 教训：这里**绝不能**在没精确命中时返回「类别的汇总」✗
+           因为 `nerves.look` 把 meta 排在**最前面** —— 一旦这里总有值，
+           个案层、回退阶梯、字层（S23 那 +21%）就**全被绕过**（实测：基线 80% → 40%）。
+           「抽象独立作答」必须留在 `view_abstract`，由 `look` 在**全空之后**才问。
+        """
         m = self._book.get(self._key(action, factor_of(state) if self.factor_on else "any"))
         if m is None:
             return None
         st = m["per_state"].get(state)
         if st is None or st["n"] == 0:
             return None
+        self.mode_exact += 1
         return st["net"] / st["n"]
+
+    def view_abstract(self, state: str, action: str) -> float | None:
+        """★ 模式 C：**抽象独立作答** —— 用「它那一类」的汇总均益。
+
+        ⚠️ 前提**写死**（评审原话）：**只在更细的层完全空白时**才会被问到 ——
+           由 `nerves.look` 把它排在个案层、阶梯、字层**全空之后**来保证。
+           所以这里**不打折**：处境完全空白时，粗糙的抽象总比没有强。
+
+        （因子关着时一律返回 None：没有「类别」这回事 → 现有行为一字不变。）
+        """
+        if not self.factor_on:
+            return None
+        m = self._book.get(self._key(action, factor_of(state)))
+        if m is None:
+            return None
+        tot_n = sum(x["n"] for x in m["per_state"].values())
+        if tot_n == 0:
+            return None
+        self.mode_abstract += 1
+        return sum(x["net"] for x in m["per_state"].values()) / tot_n
 
     def conclusion(self, account_key) -> dict | None:
         """把它长出来的结论写成一句人话（报告用）。`account_key` = 账上的键

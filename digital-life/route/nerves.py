@@ -64,6 +64,14 @@ class Nerves:
             else:
                 src = f"借:{key}"               # ★ 细的样本不够，退到粗的近亲那儿借的
             return mean, src
+        # ★ S24 阶段一：**模式 C —— 抽象独立作答**。
+        #   ⚠️ 位置是写死的：**只在下层（个案 / 阶梯 / 字层）全空之后**才问它
+        #      （评审原话："模式 C 只在下层完全空白时触发"）。
+        #      放到前面过一次 —— meta 总有值 → 字层被绕过 → 基线 80% 掉到 40%。
+        if meta is not None:
+            got = meta.view_abstract(state, action)
+            if got is not None:
+                return got, "abstract"
         return None, "explore"
 
     # -- 抉择 ------------------------------------------------------------
