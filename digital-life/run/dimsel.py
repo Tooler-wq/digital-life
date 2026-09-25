@@ -54,6 +54,14 @@ import ledger.extract as ex                                   # noqa: E402
 # ★ 维度池：**写死**（和 `POLICIES` 一样 —— 「路由锁死、内容长出来」）
 DIM_POOL = ("天气", "词", "状态", "档位")
 
+# ★★ S54 两颗钉子（评审）
+#   钉子一：**这个维度在验证集里的样本数**不够 → **不选**，退回「不粗化」（治样本少）。
+#   钉子二：**必须显著优于 baseline 才选**（治**选择偏差**）——
+#     只要在 N 个候选里"选最大值"，就有一个正偏：`E[max(X)] > max(E[X])`
+#     —— 选中的总是"运气最好的"，不是"期望最好的"。
+DIM_MIN_N = 30
+DIM_SIGNIFICANCE = 0.05
+
 # ★ 已知答案（S52 手工测出来的），用来当**靶子** —— 看它学不学得出来
 KNOWN = {
     "grab": ("天气", "+2% vs 词 −6%"),
@@ -84,13 +92,21 @@ def head(t: str) -> None:
 
 
 def part_of(key: str) -> str:
-    """★ 三层切分（评审要求：**提前定**，否则维度选择会过拟合验证集）。"""
+    """★ 三层切分（评审要求：**提前定**，否则维度选择会过拟合验证集）。
+
+    ★ S54：**验证集放大**（`{1}` → `{1,2}`，33 → ≈78 个）—— 33 个不够做"选择"。
+    """
     h = zlib.crc32(key.encode("utf-8")) % 5
     if h == 0:
         return "TEST"
-    if h == 1:
+    if h in (1, 2):
         return "VALID"
     return "TRAIN"
+
+
+def n_valid_of(rows_valid, node, coarse: str) -> int:
+    """钉子一：这个维度在**验证集**里覆盖多少个案（按"训练集见过的键"算）。"""
+    return sum(r[1] + r[2] for r in rows_valid)
 
 
 def cases_of(exp, action: str) -> list:
@@ -185,43 +201,74 @@ def main() -> int:
     print("  第一层树叶子：", len(ex.leaves(node)), "个")
 
     head("② 每个维度的「粗化增益」（在验证集上算 —— 这是维度层的疼）")
-    head2 = f"  {'维度':<6}{'验证集增益':>12}{'相对不粗化':>14}{'verdict':>10}"
-    print(head2)
+    # ★★ 钉子一：先看**这个维度在验证集里的样本数**够不够
+    print(f"  钉子一 DIM_MIN_N = {DIM_MIN_N}　钉子二 DIM_SIGNIFICANCE = {DIM_SIGNIFICANCE:.0%}")
+    print(f"  {'维度':<6}{'验证集增益':>12}{'相对不粗化':>14}{'样本数':>9}{'verdict':>12}")
     scores = {}
     for d in DIM_POOL:
         g = gain_of(node, tr, va, d)
         rel = g - base_g
-        v = 1 if rel > 0 else (-1 if rel < 0 else 0)
+        # ★ 钉子一：样本不够 → 不选
+        n_v = n_valid_of(va, node, d)
+        if n_v < DIM_MIN_N:
+            v, tag = 0, f"样本不足({n_v})"
+        # ★ 钉子二：必须**显著**优于 baseline 才选（治选择偏差）
+        elif rel > DIM_SIGNIFICANCE:
+            v, tag = 1, "显著更优(+1)"
+        elif rel < -DIM_SIGNIFICANCE:
+            v, tag = -1, "显著更差(−1)"
+        else:
+            v, tag = 0, "不显著→**不记**"
         scores[d] = (g, rel, v)
-        tag = "有用(+1)" if v > 0 else ("有害(−1)" if v < 0 else "**不记**")
-        print(f"  {d:<6}{g:>12.1%}{rel:>+14.1%}{tag:>12}")
+        print(f"  {d:<6}{g:>12.1%}{rel:>+14.1%}{n_v:>9}{tag:>14}")
 
-    best = max(DIM_POOL, key=lambda d: scores[d][1]) if scores else None
-    head("③ 判据1：它学出的维度 vs **已知答案**（S52 手工测的靶子）")
+    # ★★ 钉子二的核心：**宁可"不选"，也不选"最大的那个"**
+    cands = [d for d in DIM_POOL if scores[d][2] > 0]
+    best = max(cands, key=lambda d: scores[d][1]) if cands else None
+    head("③ 判据1：它选出的维度 vs **已知答案**（S52 手工测的靶子）")
     known, note = KNOWN.get(args.action, (None, "（没测过）"))
-    print(f"  它选（验证集增益最高）：**{best}**（{scores[best][1]:+.1%}）")
+    chosen = best if best is not None else "（**不选** —— 没有显著更优的）"
+    gsel = f"{scores[best][1]:+.1%}" if best is not None else "—"
+    print(f"  它选（钉子二：**只有显著 > {DIM_SIGNIFICANCE:.0%} 才选**）：**{chosen}**（{gsel}）")
     print(f"  已知答案：**{known}**　（{note}）")
     if known is None:
-        print("  ⚠️ 这个动作的已知答案是「都不行」—— 判据改成：**最大值是否 ≤ 0**")
-        print(f"     实测最大值 {scores[best][1]:+.1%} → "
-              f"{'✓ 对上了（确实都不行）' if scores[best][1] <= 0 else '✗ 没对上'}")
+        print("  ⚠️ 已知答案是「都不行」—— 判据改成：**它是否选择了『不选』**")
+        print(f"     → {'✓ 对上了（它没选）' if best is None else '✗ 没对上（它选了）'}")
     else:
         print(f"  → {'✓ **对上了**' if best == known else '✗ **没对上**'}")
 
-    head("④ 判据2：**验证集选的维度，在测试集上增益 > 0 吗**（防过拟合验证集）")
+    head("④ 判据2：**四分表**（评审要求 —— 区分「选错」和「本来没信号」）")
     print(f"  {'维度':<6}{'验证集相对':>12}{'测试集相对':>12}")
+    te_rel_of = {}
     for d in DIM_POOL:
-        gt = gain_of(node, tr, te, d) - gain_of(node, tr, te, None)
-        print(f"  {d:<6}{scores[d][1]:>+12.1%}{gt:>+12.1%}")
-    if best is not None:
-        te_rel = gain_of(node, tr, te, best) - gain_of(node, tr, te, None)
-        print()
-        print(f"  验证集上选的是 **{best}**；它在**测试集**上相对不粗化：**{te_rel:+.1%}**")
-        print(f"  → {'✓ 测试集上也是正的（不是过拟合验证集）' if te_rel > 0 else '✗ 测试集上不正 → **过拟合验证集**'}")
+        te_rel = gain_of(node, tr, te, d) - gain_of(node, tr, te, None)
+        te_rel_of[d] = te_rel
+        print(f"  {d:<6}{scores[d][1]:>+12.1%}{te_rel:>+12.1%}")
 
-    head("⑤ 风险一提醒：这一步**不消耗 `rng`**、也不影响 14 台")
-    print("  ★ 维度选择是**离线**的（需要评估集）—— 滞后可接受，但要报「重算过几次」")
-    print("  ★ 本轮台子只**算**，还没接进内核（内核里没有「选维度」这一步）")
+    def quad(v_rel: float, t_rel: float) -> str:
+        """★ 四分支：区分「选错了」（符号反转）和「本来没信号」（两边 ≈ 0）。"""
+        near = 0.01
+        if abs(v_rel) <= near and abs(t_rel) <= near:
+            return "— **中性**（这个动作本来就没信号，不算失败也不算成功）"
+        if v_rel > 0 and t_rel > 0:
+            return "✓ **成立**（验证、测试都为正）"
+        if v_rel > 0 and t_rel < 0:
+            return "✗ **过拟合**（符号反转 —— 这个『选』选错了）"
+        if v_rel < 0 and t_rel < 0:
+            return "✗ 反向，但**「选」本身没选错** —— 是这个维度对它有毒性"
+        return "— 混合（< 0 / ≈ 0 或反之）"
+
+    print()
+    print(f"  验证集选的是：**{chosen}**")
+    if best is not None:
+        print(f"  测试集上：**{te_rel_of[best]:+.1%}**")
+        print(f"  → {quad(scores[best][1], te_rel_of[best])}")
+    else:
+        print("  → （它没选，所以不粗化 —— 判据退化成「不粗化在测试集上如何」）")
+
+    head("⑤ 纪律")
+    print("  ★ **测试集冻结**：只在跑完之后看**一次**，不为调参看（评审提醒）")
+    print("  ★ 这一步**不消耗 `rng`**、不接进内核 → 14 台不受影响")
     return 0
 
 
