@@ -139,7 +139,12 @@ class Being:
             # ★ S39（评审）：**先选「用策略」** ——
             #   钉子三：冷启动**轮流用三种**（不随机 —— 随机会让策略层前期样本不足，学不动）。
             #   之后交给**策略层自己的账本**（同一套 `nerves.choose`，只换账本）。
-            if self.policy_turn < POLICY_COLD:
+            # ★ S39 修正：**策略层只在「提取开着」时才跑** ——
+            #   ⚠️ 否则它会**多消耗一次 `rng`**（"选策略"那步本身也是一次 `choose`），
+            #      于是**整个随机序列位移** → 14 个台子全部出现真差异（实测踩过）。
+            if not self.meta.extract_on:
+                self.use_policy = "plain"       # 关着 → 恒不用条件 → 行为**一字不变**
+            elif self.policy_turn < POLICY_COLD:
                 self.use_policy = POLICIES[self.policy_turn % len(POLICIES)]
                 self.policy_turn += 1
             else:
