@@ -92,6 +92,7 @@ def readings(being) -> dict:
         "chars": sum(1 for (s, _a) in keys if s.endswith("*")),       # ③ 字层
         "meta": being.meta.count,                                     # ③ 元经验
         "conds": len(getattr(being.meta, "_cond_root", {})),          # ★ S29 条件树
+        "cused": getattr(being.meta, "cond_used", 0),                 # ★ S29 条件参战次数
         "states": len({s for (s, _a) in keys if not s.endswith("*")}),
     }
 
@@ -113,15 +114,17 @@ def main() -> int:
     scales = (args.ticks,) if args.ticks else SCALES
     head(f"① 三条读数（seed={args.seed}）")
     print(f"  {'拍数':>10}{'① 路由':>9}{'② 个案层':>10}{'② 情境':>9}"
-          f"{'③ 字层':>9}{'③ 元经验':>10}{'★ 条件树':>10}")
+          f"{'③ 字层':>9}{'③ 元经验':>10}{'★ 条件树':>10}{'★ 参战':>9}")
     rows = []
     for n in scales:
-        _env, being, _lex, _tb, _curve, _paper = school.live(
+        _env, being, _lex, _tb, curve, _paper = school.live(
             seed=args.seed, ticks=n, char_level=True, extract_on=args.extract)
         r = readings(being)
+        r["score"] = curve[-1][1]
         rows.append((n, r))
         print(f"  {n:>10,}{r['route']:>9}{r['cases']:>10}{r['states']:>9}"
-              f"{r['chars']:>9}{r['meta']:>10}{r['conds']:>10}")
+              f"{r['chars']:>9}{r['meta']:>10}{r['conds']:>10}{r['cused']:>9}")
+        print(f"        末了分 {r['score']:.0%}")
 
     head("② 判据（两条**同时**成立才算数）")
     if len(rows) < 2:

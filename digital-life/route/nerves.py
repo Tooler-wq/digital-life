@@ -28,6 +28,10 @@ from world.actions import ACTIONS
 
 ALWAYS = "always"
 
+# ★ S29 模式 B：**个案薄**的阈值 —— 与 `ledger/extract.py` **共用同一个常量**
+#   （否则"拆条件的阈值"和"用条件的阈值"不匹配 —— 评审钉子一）
+from ledger.extract import MIN_SAMPLES                    # noqa: E402
+
 
 class Choice(NamedTuple):
     action: str
@@ -69,7 +73,14 @@ class Nerves:
                 return got, "meta"
         v = exp.view(state, action)
         if v is not None:
-            mean, _n, key = v
+            mean, n, key = v
+            # ★ S29 模式 B（钉子一 + 钉子三）：**个案薄 → 条件树参战**。
+            #   ⚠️ 阈值 `MIN_SAMPLES` 与 `ledger/extract.py` **共用同一个常量** ——
+            #      否则"拆条件的阈值"和"用条件的阈值"不匹配。
+            if n < MIN_SAMPLES and meta is not None:
+                cv = meta.cond_view(state, action)
+                if cv is not None:
+                    return cv, "cond_tree"
             # ★ S24 阶段一：因子层该排在「**字层之后、天气层之前**」
             #   （评审失败点 4：字层比因子层更细，两层**不并列，是嵌套**）。
             #   所以：阶梯给的若是**比因子更粗**的那几级（天气 / 档位 / always），

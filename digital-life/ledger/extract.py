@@ -144,6 +144,8 @@ def extract(rows, path=(), depth: int = 0) -> Node:
         node.stopped = f"没有值得拆的条件（差 < {MIN_GAP:.0%} 或提升 < {MIN_GAIN:.0%}）"
         return node
     my_path = path + ((best["dim"], best["value"]),)
+    # ★ 记下**这条分界线本身**（钉子二：匹配时要用它，不是用 path 的显示串）
+    node.dim, node.value = best["dim"], best["value"]
     # ★ 先各自拆、再往下递归（组合拆后置）
     for label, side in (("=" + best["value"], best["side"]),
                         ("≠" + best["value"], best["rest"])):
@@ -171,6 +173,39 @@ def walk(node: Node, indent: int = 0) -> list[str]:
     for k in node.kids:
         lines.extend(walk(k, indent + 1))
     return lines
+
+
+def match(root: Node, state: str) -> Node:
+    """条件树匹配（★ 钉子二：**逻辑写死**）。
+
+        ① 从当前情境提取特征
+        ② 往下走，找匹配的**叶子**
+        ③ 匹配多个 → 取**最深**的（走到最深，天然满足 —— "最具体的条件"）
+        ④ 这个维度它没有 → **停在这一层**（相当于退回更粗的那一层，最粗就是根）
+
+    ⚠️ 为什么"最深优先"：**防止条件太粗**。若最深那层样本太少，它的结论可能不准 ——
+       评审说先按"最深优先"跑，跑完看误匹配率，再考虑"按样本数加权"。
+    """
+    parts = dict(parts_of(state))
+    node = root
+    while node.kids:
+        got = parts.get(node.dim)
+        if got is None:
+            return node                      # 这一维它没有 → 停在这一层
+        node = node.kids[0] if got == node.value else node.kids[1]
+    return node
+
+
+def cond_value(root: Node, state: str) -> float | None:
+    """★ S29 模式 B：从**条件树**读这个情境的结论（**对错比 → 收益**）。
+
+    ⚠️ 这是【拍的】映射：50% 对错 → 0；100% → +2；0% → −2。
+       （先跑一版看参与率与准确率，再决定要不要调。）
+    """
+    lf = match(root, state)
+    if lf is None or lf.n == 0:
+        return None
+    return (lf.rate - 0.5) * 4.0
 
 
 def harvest(exp, action: str) -> Node | None:

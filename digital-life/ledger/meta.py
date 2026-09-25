@@ -43,6 +43,9 @@ class MetaLedger:
         #   ⚠️ 决策（`view`）**一个字不动**（钉子三）——那是下一刀。
         self.extract_on = extract_on
         self._cond_root: dict = {}     # 提出来的**条件树**（开关关着时永远是空的）
+        # ★ S29 模式 B：条件参战的**观测**（钉子四）
+        self.cond_used = 0             # 有多少决策走了条件
+        self.cond_hit = 0              # 其中"条件说对"的有多少（辅助读数）
         # ★ S24 阶段一：抽象层的**使用计数**（台子要量「模式 C 使用率」）
         self.mode_exact = 0        # ① 精确命中（那个 state 自己被归并过 → 实证，不打折）
         self.mode_abstract = 0     # ③ 抽象独立作答（那个 state 没被归并过 → 用类别的汇总）
@@ -127,6 +130,27 @@ class MetaLedger:
         return m
 
     # -- 读 --------------------------------------------------------------
+    def cond_view(self, state: str, action: str) -> float | None:
+        """★ S29 模式 B：**个案薄时，条件树参战**（钉子三：触发是"薄"，不是"空白"）。
+
+        ⚠️ 与 S24 第二次的关键差别：那时触发要找"**完全空白**"——
+           而 `always` 兜底永远有账，所以**从不触发**。
+           这里触发的是"**个案薄**"（`n < MIN_SAMPLES`）——**这是真实存在的状态**。
+        """
+        if not self.extract_on:
+            return None
+        root = self._cond_root.get(action)
+        if root is None:
+            return None
+        from .extract import cond_value
+        v = cond_value(root, state)
+        if v is None:
+            return None
+        self.cond_used += 1
+        if v > 0:
+            self.cond_hit += 1
+        return v
+
     def view(self, state: str, action: str) -> float | None:
         """看那个动作在这个情境下值多少（**只认实证**：这个 state 自己被归并过）。
 
