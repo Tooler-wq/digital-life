@@ -32,9 +32,15 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-MIN_SAMPLES = 20
+MIN_SAMPLES = 20       # = **EXTRACT_MIN_SAMPLES**：树多细（拆分的样本门槛）
 MIN_GAP = 0.05
 MIN_GAIN = 0.02
+
+# ★ S33（评审）：**两个阈值要分开** ——
+#   `MIN_SAMPLES`（= EXTRACT_MIN_SAMPLES）决定**树多细**；
+#   `DECIDE_K`（= DECIDE_MIN_SAMPLES）决定**条件在决策里占多重**（贝叶斯收缩强度）。
+#   两个目标不同，不该共用一根旋钮 —— 先扫 `DECIDE_K`，不扫 `MIN_SAMPLES`。
+DECIDE_K = 20
 
 # ★ S32：叶子结论用哪一套映射（为了对照「对数几率有没有进步」）
 #   False = 对数几率 log((ok+0.5)/(bad+0.5))　True = 旧的 (rate−0.5)×4

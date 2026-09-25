@@ -30,7 +30,10 @@ ALWAYS = "always"
 
 # ★ S29 模式 B：**个案薄**的阈值 —— 与 `ledger/extract.py` **共用同一个常量**
 #   （否则"拆条件的阈值"和"用条件的阈值"不匹配 —— 评审钉子一）
-from ledger.extract import MIN_SAMPLES                    # noqa: E402
+# ★ S33：决策侧用它 —— **`DECIDE_K`**（贝叶斯收缩强度 = DECIDE_MIN_SAMPLES）
+#   ⚠️ 必须**实时**读（`ex.DECIDE_K`），不能用 `from ... import DECIDE_K` ——
+#      后者拿的是**导入时的值（副本）**，台子改常量它看不到（实测踩过：五档扫描结果一模一样）。
+import ledger.extract as ex                               # noqa: E402
 
 
 class Choice(NamedTuple):
@@ -74,13 +77,16 @@ class Nerves:
         v = exp.view(state, action)
         if v is not None:
             mean, n, key = v
-            # ★ S29 模式 B（钉子一 + 钉子三）：**个案薄 → 条件树参战**。
-            #   ⚠️ 阈值 `MIN_SAMPLES` 与 `ledger/extract.py` **共用同一个常量** ——
-            #      否则"拆条件的阈值"和"用条件的阈值"不匹配。
-            if n < MIN_SAMPLES and meta is not None:
+            # ★ S33 模式 C（评审）：**加权混合**，不是「薄就替换」。
+            #   mix = (n·个案 + k·条件) / (n + k)　　k = DECIDE_K
+            #   ★ n=0 → 完全信条件；n→∞ → 完全信个案；中间**平滑过渡**（贝叶斯收缩）。
+            #   ⚠️ 于是**不再需要「薄」的阈值** —— 公式自己处理（评审："更精确的框架"）。
+            #   ★ 评审：`n·case + k·cond` 对两臂的**缩放不敏感**（同乘 α 只整体缩放），
+            #     所以**先用旧映射就行**，不必先换叶子结论。
+            if meta is not None and meta.extract_on:
                 cv = meta.cond_view(state, action)
                 if cv is not None:
-                    return cv, "cond_tree"
+                    return (n * mean + ex.DECIDE_K * cv) / (n + ex.DECIDE_K), "mix"
             # ★ S24 阶段一：因子层该排在「**字层之后、天气层之前**」
             #   （评审失败点 4：字层比因子层更细，两层**不并列，是嵌套**）。
             #   所以：阶梯给的若是**比因子更粗**的那几级（天气 / 档位 / always），
