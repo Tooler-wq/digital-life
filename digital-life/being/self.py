@@ -166,6 +166,19 @@ class Being:
             #   （这同时给元经验造了材料：“说真话”在 hungry/full 上必然异号）
             state = f"{state}#{'hungry' if hungry_now else 'full'}"
 
+        # ★★ S60 第三类改动：**换情境空间**（评审指出的、我原来漏掉的那一类）——
+        #   把「环境自己持有、**从没进过串**」的字段写进 `state`：
+        #     · 天气变化次数（`env.weather_shifts`）
+        #     · 阶段（`abundant` / `barren`）
+        #   ⚠️ **这不是"可拔手段"** —— `state` 串一变，**旧账本的键就变了**，
+        #      旧经验在新串下**无法复用** → **这是一次"换世界"**。
+        #      所以回归判据**不是**"14 台逐字一致"，而是：
+        #        关着 → 14 台逐字一致；开着 → **新基线 + 写明换了情境空间**。
+        if meta_mod.STATE_PLUS:
+            # ★ 格式要和原有段一致（`k=v` 用 `|` 连）—— 这样 `parts_of` 一眼就能认出来
+            state = (f"{state}|变化数={getattr(self.env, 'weather_shifts', 0)}"
+                     f"|阶段={getattr(self.env, 'phase', '?')}")
+
         # ③ 找哪个：先看这条路熟没熟（快路径），没熟才要想（慢路径）
         direct = None
         if self.reflex_on:

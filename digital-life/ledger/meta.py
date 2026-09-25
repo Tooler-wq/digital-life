@@ -36,6 +36,12 @@ REBUILD_EVERY = 200
 POLICY_USE_REF = False     # 默认**关** → 14 台逐字不变；开着才换尺子
 POLICY_SIGNIFICANCE = 0.5  # 【拍的】delta 阈值：小于它算噪声，不记
 POLICY_REF_MIN_N = 8       # ★ 陷阱一：`plain` 参照的样本门槛（不够就这拍不记）
+
+# ★★★ S60 第三类改动：**换情境空间**（评审指出、我原来漏掉的那一类）
+#   `state` 串一变 → **旧账本的键就变了** → 旧经验在新串下**无法复用**。
+#   ⚠️ 所以它**不是**"可拔手段"（那种关掉就逐字不变），而是**"换世界"**：
+#      关着 → 14 台逐字一致；**开着 → 新基线，且必须写明"换了情境空间"**。
+STATE_PLUS = False
 from .experience import ALWAYS, Experience, factor_of
 
 
