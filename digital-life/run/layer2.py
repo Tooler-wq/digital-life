@@ -181,14 +181,26 @@ def main() -> int:
     if len(rows2) < 2 or not ho2:
         print("  ⚠️ 归并后的类太少（或留出为空）—— 第二层没有可拆的东西")
         layer2_ho = 0.0
+        tot_h = 0
     else:
-        # 第二层用"路径"当 key —— `harvest` 认不了这种键，所以直接算"按路径聚合的多数"
-        ok2 = sum(r[1] for r in rows2)
-        bad2 = sum(r[2] for r in rows2)
-        base2 = max(ok2, bad2) / max(1, ok2 + bad2)
-        hit2 = sum(max(r[1], r[2]) for r in rows2)
-        layer2_ho = hit2 / max(1, ok2 + bad2) - base2
-        print(f"  按路径分组的精度提升（留出口径近似）：**{layer2_ho:+.0%}**")
+        # ★★ 严格留出（和 ①② 同口径 —— `crc32 % 5` 切）：
+        #   在**训练集**上学"每组取多数"，只在**留出集**上算精度。
+        maj = {k: (o >= b) for k, o, b in tr2}
+        ok_h = sum(r[1] for r in ho2)
+        bad_h = sum(r[2] for r in ho2)
+        base_h = max(ok_h, bad_h) / max(1, ok_h + bad_h)
+        hit_h = tot_h = 0
+        for k, o, b in ho2:
+            g = maj.get(k)               # ★ 用**训练集**学出来的多数
+            if g is None:
+                continue                 # 留出里没见过的键 → 不计（同时报出覆盖率）
+            hit_h += o if g else b
+            tot_h += o + b
+        layer2_ho = hit_h / max(1, tot_h) - base_h
+        print(f"  严格留出：留出个案 {ok_h + bad_h}，"
+              f"其中**被训练集覆盖的 {tot_h}**（覆盖 {tot_h / max(1, ok_h + bad_h):.0%}）")
+        print(f"  第二层精度 {hit_h / max(1, tot_h):.0%} − 基线 {base_h:.0%} "
+              f"= **留出提升 {layer2_ho:+.0%}**")
 
     head("④ 判据（我加严的那条）")
     checks = [
