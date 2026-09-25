@@ -142,7 +142,10 @@ class MetaLedger:
         root = self._cond_root.get(action)
         if root is None:
             return None
-        from .extract import cond_value
+        from .extract import cond_value, is_root
+        # ★ S34 护栏：**只匹配到根 → 不参与混合**（免稀释 —— 根的结论就是"一律"）
+        if is_root(root, state):
+            return None
         v = cond_value(root, state)
         if v is None:
             return None

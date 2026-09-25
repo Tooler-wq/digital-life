@@ -207,6 +207,17 @@ def match(root: Node, state: str) -> Node:
     return node
 
 
+def is_root(root: Node, state: str) -> bool:
+    """★ S34 护栏（评审）：**只匹配到根 = 没有可分的条件** → 它不该参与混合。
+
+    ★ 为什么：根节点的结论就是"整体对错比" = **和概率版一模一样** ——
+      把它混进个案里**不带来任何信息，只稀释**（`seek` 0 层，它就是在这种情形下被稀释的）。
+    ★ 评审的顺序：**先做这道闸**（便宜、不改维度、不改建树），
+      修完才知道"混合本身有没有问题"，也才知道"条件质量"占多大权重。
+    """
+    return match(root, state) is root
+
+
 def cond_value(root: Node, state: str) -> float | None:
     """★ S31（评审钉子二）：叶子结论 = **对数几率**，不再是拍的 `(rate−0.5)×4`。
 
