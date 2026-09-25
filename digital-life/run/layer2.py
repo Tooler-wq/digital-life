@@ -110,6 +110,8 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--ticks", type=int, default=60_000)
     ap.add_argument("--action", type=str, default="grab")
+    # ★ S51：粗化维度（解释 A）—— "全部" 会退回"键 ≈ 原情境"那一版
+    ap.add_argument("--coarse", type=str, default="天气")
     args = ap.parse_args()
 
     hr()
@@ -154,32 +156,42 @@ def main() -> int:
         loose_ho = 0.0
 
     head("③ 第二层：把第一层的**路径**当新情境")
-    agg: dict[str, list[int]] = defaultdict(lambda: [0, 0])
-    for state, o, b in rows1:
-        lf = ex.match(layer1, state)
-        # ★★ 修正：**路径 ≠ 情境** —— 只取路径的话，第一层只分裂 1 次 → 只剩 2 类 → 没原料
-        #   （实测：196 个个案归并成 2 类，"第二层没有可拆的东西"）。
-        #   第二层的键该是「**第一层的路径 ⊕ 第一层没用上的维度**」——
-        #   那才问得出"**在条件之上，还有什么能解释剩余的对错**"。
-        used = {d for d, _v in lf.path}
-        rest = [(d, v) for d, v in ex.parts_of(state) if d not in used]
-        key2 = "|".join([f"{d}={v}" for d, v in lf.path]
-                        + [f"{d}={v}" for d, v in rest]) or "（根）"
-        agg[key2][0] += o
-        agg[key2][1] += b
+    # ★★ 修正：留出必须切「**原始个案**」，**不能切「类」** ——
+    #   键只有 8 种，`crc32 % 5` 会把同一类的所有个案分到同一侧 →
+    #   留出的类训练集没见过 → **覆盖必然 0%**（实测 grab / hide 都是 0%）。
+    ho_state = {s for s, _o, _b in rows1 if hold_of(s)}
+    tr_state = {s for s, _o, _b in rows1 if not hold_of(s)}
+
+    def _agg(states):
+        d: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+        for state, o, b in rows1:
+            if state not in states:
+                continue
+            lf = ex.match(layer1, state)
+            used = {dd for dd, _v in lf.path}
+            rest = [(dd, v) for dd, v in ex.parts_of(state) if dd not in used]
+            if args.coarse != "全部":
+                rest = [(dd, v) for dd, v in rest if dd == args.coarse][:1]
+            k = "|".join([f"{dd}={v}" for dd, v in lf.path]
+                         + [f"{dd}={v}" for dd, v in rest]) or "（根）"
+            d[k][0] += o
+            d[k][1] += b
+        return d
+
+    tr2 = [(k, v[0], v[1]) for k, v in _agg(tr_state).items()]
+    ho2 = [(k, v[0], v[1]) for k, v in _agg(ho_state).items()]
+    agg = _agg({s for s, _o, _b in rows1})
     rows2 = [(k, v[0], v[1]) for k, v in agg.items()]
-    print(f"  归并后情境数 {len(rows2)}（原始 {len(rows1)} 个个案 → "
-          f"压缩到 {len(rows2)} 类）")
+    print(f"  键 = 「第一层路径 ⊕ 粗化维度({args.coarse})」"
+          f"　【解释 A】：训练 {len(tr2)} 类 / 留出 {len(ho2)} 类 / 全体 {len(rows2)} 类")
     for k, v in sorted(agg.items(), key=lambda kv: -(kv[1][0] + kv[1][1]))[:6]:
         print(f"    {k:<44} 对/错 {v[0]}/{v[1]}"
               f"（{v[0] / max(1, v[0] + v[1]):.0%}）")
 
     # ★ 第二层树：在「路径」上再拆。⚠️ 维度不能再是 档位/天气/状态（那些在路径里已固定），
     #   所以第二层的可选维度 = **路径里"没出现"的那个维度**。
-    tr2 = [r for r in rows2 if not hold_of(r[0])]
-    ho2 = [r for r in rows2 if hold_of(r[0])]
-    if len(rows2) < 2 or not ho2:
-        print("  ⚠️ 归并后的类太少（或留出为空）—— 第二层没有可拆的东西")
+    if len(rows2) < 2 or not ho2 or not tr2:
+        print("  ⚠️ 归并后的类太少（或留出/训练为空）—— 第二层没有可拆的东西")
         layer2_ho = 0.0
         tot_h = 0
     else:
