@@ -204,13 +204,85 @@ def main() -> int:
     if grown:
         for e, lt, hl, _f, _o in grown:
             print(f"  ★ **{e}**　训练提升 {lt:+.0%}　留出提升 {hl:+.0%}")
-        print()
-        print("  → 这些元素**不是从维度集里选的**，是**从失败样本里长出来的**。")
-        print("  → 下一步：把它们**当作新维度**，看它们能把失败切开多少。")
     else:
-        print("  → 本轮没有长出来的候选（留出集上提升不够）。")
-        print("  ★ 但要如实说：这只证明了「**用这套元素枚举方式**、在这个动作上**没长出来**」，")
-        print("    **不能**推广成「长不出来」——元素枚举方式（字/字对）本身可能不够。")
+        print("  → 本轮没有长出来的候选。")
+
+    # ★★★★ 洞一的检验（评审精确化）：**「字:霜」是不是「词」的影子**
+    #
+    #   ⚠️ 评审指出的错：说「在词给定的条件下，字:霜 还有判别力吗」**做不了** ——
+    #      在**一个给定的词内**，`字:霜` 是**常量**（含霜→1，不含→0）→ **没有方差**。
+    #   ⚠️ 同理，「模型 B = 词 + 字:霜」也**恒等于**模型 A（词内它不变）。
+    #
+    #   ★ 正确的增量检验：**用「词」分组 vs 用「字:霜」分组**，比留出集精度 ——
+    #      如果「词」拆得比「字:霜」细，而「字:霜」的精度**不低于**它 → 它携带了词之外的东西。
+    #      如果「字:霜」只是**个别词的别名**（覆盖率极低）→ 那它是影子。
+    head("④ 洞一：`字:霜` 是不是「词」的影子（评审精确化后的检验）")
+    for e in [x[0] for x in grown]:
+        if not e.startswith("字:"):
+            continue
+        ch = e[2:]
+        # ① 它覆盖多少个**不同的词**
+        words_with = set()
+        words_without = set()
+        for s, _o, _b in rows:
+            w = None
+            for d, v in ex.parts_of(s):
+                if d == "词":
+                    w = v
+                    break
+            if w is None:
+                continue
+            (words_with if ch in w else words_without).add(w)
+        print(f"  `{e}`：覆盖 **{len(words_with)}** 个词"
+              f"（全部词 {len(words_with | words_without)} 个）"
+              f"　→ 占比 {len(words_with) / max(1, len(words_with | words_without)):.0%}")
+
+        # ② 两种分组的**留出集精度**：细的（词）vs 粗的（含霜/不含霜）
+        def acc_by(keyf, tr_rows, ev_rows) -> float:
+            acc: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+            for s, o, b in tr_rows:
+                k = keyf(s)
+                acc[k][0] += o
+                acc[k][1] += b
+            maj = {k: (v[0] >= v[1]) for k, v in acc.items()}
+            ok_e = sum(r[1] for r in ev_rows)
+            bad_e = sum(r[2] for r in ev_rows)
+            base = max(ok_e, bad_e) / max(1, ok_e + bad_e)
+            hit = tot = 0
+            for s, o, b in ev_rows:
+                k = keyf(s)
+                if k not in maj:
+                    continue
+                hit += o if maj[k] else b
+                tot += o + b
+            return (hit / tot - base) if tot else 0.0, tot
+
+        def key_word(s):
+            for d, v in ex.parts_of(s):
+                if d == "词":
+                    return "词=" + v
+            return "（无词）"
+
+        def key_char(s):
+            for d, v in ex.parts_of(s):
+                if d == "词":
+                    return f"含{ch}" if ch in v else f"不含{ch}"
+            return "（无词）"
+
+        g_w, t_w = acc_by(key_word, f_tr + g_tr, f_va + g_va)
+        g_c, t_c = acc_by(key_char, f_tr + g_tr, f_va + g_va)
+        print(f"  · 用**词**分组（细）：留出提升 {g_w:+.1%}（覆盖 {t_w}）")
+        print(f"  · 用**{e}**分组（粗）：留出提升 {g_c:+.1%}（覆盖 {t_c}）")
+        if g_c >= g_w:
+            print(f"  → ★ **粗的没输给细的**：它携带了「词」之外的东西（或至少是有效的粗化）")
+        else:
+            print(f"  → **粗的输给细的**：它更像「词的影子」，增量是负的")
+        print()
+
+    head("⑤ 本轮真正的意义（评审）")
+    print("  ★ **「不是找到了字:霜，是找到了从数据里找东西的机制。」**")
+    print("  ★ 它找到的东西可能和我设计的一样 —— **但路径不同**。")
+    print("  ★ 继续放大，它可能找到我设计不出来的。")
     return 0
 
 
