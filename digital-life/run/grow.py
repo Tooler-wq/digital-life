@@ -279,10 +279,84 @@ def main() -> int:
             print(f"  → **粗的输给细的**：它更像「词的影子」，增量是负的")
         print()
 
-    head("⑤ 本轮真正的意义（评审）")
+    head("⑥ 把长出来的元素**当新维度**：它能切开第一层的叶子吗（S1/S2/S3）")
+    node2 = being.meta._cond_root.get(args.action)
+    tr_all = [r for r in rows if part_of(r[0]) == "TRAIN"]
+    va_all = [r for r in rows if part_of(r[0]) in ("VALID", "TEST")]
+    ok_a = sum(r[1] for r in va_all)
+    bad_a = sum(r[2] for r in va_all)
+    p_root = ok_a / max(1, ok_a + bad_a)
+    print(f"  留出集根的对/错比 **{p_root:.0%}**　（S2 = 叶内对错比显著偏离**父叶子**，不是偏离根）")
+    print(f"  {'元素':<12}{'节点数':>7}{'叶内显著':>9}{'留出提升':>10}{'判定':>10}")
+    for e, _lt, _hl, _f, _o in grown:
+        if not e.startswith("字:"):
+            continue
+        ch = e[2:]
+
+        def keyf(s, ch=ch):
+            lf = ex.match(node2, s)
+            parts = [f"{d}={v}" for d, v in lf.path]
+            for d, v in ex.parts_of(s):
+                if d == "词":
+                    parts.append(f"含{ch}" if ch in v else f"不含{ch}")
+                    break
+            return "|".join(parts) or "（根）"
+
+        def parf(s):
+            lf = ex.match(node2, s)
+            return "|".join(f"{d}={v}" for d, v in lf.path) or "（根）"
+
+        acc: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+        for s, o, b in tr_all:
+            k = keyf(s)
+            acc[k][0] += o
+            acc[k][1] += b
+        maj = {k: (v[0] >= v[1]) for k, v in acc.items()}
+        n_nodes = len(acc)
+        n1 = len(ex.leaves(node2))
+        # 留出提升
+        ok_e = sum(r[1] for r in va_all)
+        bad_e = sum(r[2] for r in va_all)
+        base = max(ok_e, bad_e) / max(1, ok_e + bad_e)
+        hit = tot = 0
+        for s, o, b in va_all:
+            k = keyf(s)
+            if k not in maj:
+                continue
+            hit += o if maj[k] else b
+            tot += o + b
+        gain = (hit / tot - base) if tot else 0.0
+        # S2：叶内显著偏离（vs 父叶子）
+        na: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+        pa: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+        for s, o, b in va_all:
+            k = keyf(s)
+            if k not in maj:
+                continue
+            na[k][0] += o
+            na[k][1] += b
+            p = parf(s)
+            pa[p][0] += o
+            pa[p][1] += b
+        dev = 0
+        for k, (o, b) in na.items():
+            n = o + b
+            if n < 5:
+                continue
+            par = "|".join(k.split("|")[:-1]) or "（根）"
+            po, pb = pa.get(par, (0, 0))
+            if po + pb < 5:
+                continue
+            se = math.sqrt(0.25 / n + 0.25 / max(1, po + pb))
+            if abs(o / n - po / (po + pb)) > se:
+                dev += 1
+        s3 = (n_nodes > n1) and (n_nodes <= len(rows) / 10)
+        ok = dev > 0 and gain > 0 and s3
+        print(f"  {e:<12}{n_nodes:>7}{dev:>9}{gain:>+10.1%}"
+              f"{('★ 切开失败' if ok else '✗'):>12}")
+
+    head("⑦ 本轮真正的意义（评审）")
     print("  ★ **「不是找到了字:霜，是找到了从数据里找东西的机制。」**")
-    print("  ★ 它找到的东西可能和我设计的一样 —— **但路径不同**。")
-    print("  ★ 继续放大，它可能找到我设计不出来的。")
     return 0
 
 
