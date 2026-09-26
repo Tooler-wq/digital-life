@@ -355,7 +355,56 @@ def main() -> int:
         print(f"  {e:<12}{n_nodes:>7}{dev:>9}{gain:>+10.1%}"
               f"{('★ 切开失败' if ok else '✗'):>12}")
 
-    head("⑦ 本轮真正的意义（评审）")
+    head("⑧ 查：含霜/雾/岩的那批词，到底共享什么")
+    words: dict[str, list[int]] = {}
+    for s, o, b in rows:
+        for d, v in ex.parts_of(s):
+            if d == "词":
+                cur = words.setdefault(v, [0, 0])
+                cur[0] += o
+                cur[1] += b
+                break
+    allw = set(words)
+    print(f"  词表共 {len(allw)} 个词（在有记录的个案里）")
+    sets = {}
+    for ch in ("霜", "雾", "岩"):
+        sets[ch] = {w for w in allw if ch in w}
+        print(f"  `{ch}`：{len(sets[ch])} 个词（{len(sets[ch]) / max(1, len(allw)):.0%}）")
+    inter = sets["霜"] & sets["雾"] & sets["岩"]
+    print(f"  ★ **三个字集的交集**：{len(inter)} 个词"
+          f"（占含霜词的 {len(inter) / max(1, len(sets['霜'])):.0%}）")
+    if inter:
+        print(f"    例：{'、'.join(sorted(inter)[:8])}")
+
+    head("⑨ 霜/雾/岩 出现在词的哪个位置")
+    for ch in ("霜", "雾", "岩"):
+        pos = [0, 0, 0]      # 首 / 中 / 末
+        for w in sets[ch]:
+            i = w.find(ch)
+            if i == 0:
+                pos[0] += 1
+            elif i == len(w) - 1:
+                pos[2] += 1
+            else:
+                pos[1] += 1
+        n = max(1, sum(pos))
+        print(f"  `{ch}`：首 {pos[0] / n:.0%}　中 {pos[1] / n:.0%}　末 {pos[2] / n:.0%}")
+    print()
+    print("  ★ 如果三个字**都在同一个位置** → 真正的元素可能是「**那个位置上的那一类字**」，")
+    print("    而「霜」只是那一类里的一个 —— 那才是**共同点**。")
+
+    head("⑩ 那批词按失败率排（可读）")
+    ranked = sorted(sets["霜"], key=lambda w: -(words[w][1] / max(1, sum(words[w]))))
+    print(f"  {'词':<10}{'对/错':>12}{'失败率':>9}")
+    for w in ranked[:10]:
+        o, b = words[w]
+        print(f"  {w:<10}{f'{o}/{b}':>12}{b / max(1, o + b):>9.0%}")
+    print("  ...")
+    for w in ranked[-6:]:
+        o, b = words[w]
+        print(f"  {w:<10}{f'{o}/{b}':>12}{b / max(1, o + b):>9.0%}")
+
+    head("⑪ 本轮真正的意义（评审）")
     print("  ★ **「不是找到了字:霜，是找到了从数据里找东西的机制。」**")
     return 0
 
