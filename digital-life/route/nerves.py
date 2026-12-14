@@ -65,10 +65,19 @@ def _is_coarser_than_factor(key: str) -> bool:
 
 class Nerves:
     def __init__(self, explore: float = EXPLORE, dead: float = DEAD,
-                 base: float = BASE, inconsistent_on: bool = False) -> None:
+                 base: float = BASE, inconsistent_on: bool = False,
+                 unknown_equal_weight: bool = True,
+                 sniff_base_boost: bool = True,
+                 downgrade_unstable: bool = True) -> None:
         self.explore = explore      # 没走过的路 → 给一个探索权重
         self.dead = dead            # 走过的、不划算的 → 0（刚性否决）
         self.base = base            # 正收益的底数
+        # ★ S89：三条**人工元认知**规则的开关（默认全开 = 现状逐字不变）。
+        #   Group D 关掉它们，才可能观察到"监控行为是不是长出来的"。
+        #   ⚠️ 关掉不是修 bug，是**做减法**：把人的判断撤走，看系统自己剩什么。
+        self.unknown_equal_weight = unknown_equal_weight
+        self.sniff_base_boost = sniff_base_boost
+        self.downgrade_unstable = downgrade_unstable
         # ★ S74：**「不一致」要不要参与决策**（默认关 → 现有 14 台逐字不变）。
         #   开着时：`mean < 0` 但「这个串下后果自相矛盾」→ **不一票否决**，
         #   给一个探索权重（因为 `mean` 对双峰是**假期望值** —— S71 证的 38/38）。
@@ -233,11 +242,12 @@ class Nerves:
             #   `嗅:?` 是**所有未揭示词共享的键**，它的均值必然是「安全词 + 危险词」的混合，
             #   而这个均值会**吃掉条件**（实测：混合均值 87%，拆开是 95.6% / 31.9%）。
             #   所以这条键下一律按探索权重走 —— 包括 `sniff` 自己（4 选 1）。
-            if unknown:
+            if unknown and self.unknown_equal_weight:
                 weights.append(self.explore)
                 continue
             # ★ S82：赚但不稳 → 降级成「待验证」（走下面的 mean == 0 探索分支）
-            mean = self._downgrade_if_unstable(state, a, mean, exp, actions)
+            if self.downgrade_unstable:
+                mean = self._downgrade_if_unstable(state, a, mean, exp, actions)
             if mean is None:
                 # ★★ S83：**「不知道」的时候，查一次和赌一次同权**。
                 #
@@ -249,7 +259,7 @@ class Nerves:
                 #
                 # 语义：**条件未知时，「先看清楚」不是退而求其次，是和「直接干」同级的选择。**
                 #   只抬到 `base`（不是更高）—— 信息不便宜，也不比行动贵。
-                if a == "sniff":
+                if a == "sniff" and self.sniff_base_boost:
                     weights.append(self.base)
                 else:
                     weights.append(self.explore)
@@ -285,7 +295,8 @@ class Nerves:
         mean, src = self.look(state, action, exp, meta, policy)
         # ★ S82：选中之后也要再降级一次 —— 否则 `explored` 仍按原始 mean>0 判，
         #   这一拍就不会被记成「自愿试的干净证据」（探针上一轮就漏在这里）。
-        mean = self._downgrade_if_unstable(state, action, mean, exp, actions)
+        if self.downgrade_unstable:
+            mean = self._downgrade_if_unstable(state, action, mean, exp, actions)
         # ★ S25：这一拍是不是**它自愿试的**？
         #   ⚠️ 看 `src` **判不出来** —— `src` 说的是「账里有没有料」（"cond"/"meta"/…），
         #      不是「我怎么被选中的」。真正的判据是**选中它的那一刻算什么权重**：

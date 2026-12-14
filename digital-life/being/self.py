@@ -26,6 +26,7 @@ from world.echo import answer_of as echo_answer_of
 from .attribution import Attribution
 from .drive import Drive
 from .pain import Pain
+from .predict import predict_of, sign_match
 
 
 class Being:
@@ -39,12 +40,17 @@ class Being:
                  solidify_every: int = SOLIDIFY_EVERY, char_level: bool = False,
                  factor_on: bool = False, revalue_on: bool = False,
                  drive_lo: float | None = None, extract_on: bool = False,
-                 inconsistent_on: bool = False) -> None:
+                 inconsistent_on: bool = False,
+                 s89_unknown_equal: bool = True, s89_sniff_boost: bool = True,
+                 s89_downgrade: bool = True, predict_on: bool = False,
+                 info_ledger=None) -> None:
         self.name = name
         self.env = env
         self.rng = rng
         self.journal = journal
         self.learn = learn                      # False = 拔掉学习（对照实验用）
+        self.predict_on = predict_on            # ★ S89：把"预测"当动作记一笔
+        self.info_ledger = info_ledger          # ★ S89：信息收益旁路账（不写回 Experience）
         self.merge_on = merge_on                # False = 拔掉归并（个案留着，不合成元经验）
         # ★ S32：**「提」有自己的开关** —— 原来 `merge_on` 把「搬」和「提」绑死了：
         #   为了留住 `_live` 的原料（不搬）就得传 `merge_on=False`，
@@ -59,7 +65,10 @@ class Being:
         self.digest_on = digest_on              # True  = 会把账本消化回可控大小
         self.blind_anchor = blind_anchor        # True  = **没有锚**（对照实验用）
         self.nerves = nerves if nerves is not None else Nerves(
-            inconsistent_on=inconsistent_on)   # ★ S74
+            inconsistent_on=inconsistent_on,
+            unknown_equal_weight=s89_unknown_equal,
+            sniff_base_boost=s89_sniff_boost,
+            downgrade_unstable=s89_downgrade)   # ★ S89：三条人工规则可关
         # 它自己长的东西：**账在 ledger，决定在 route**
         self.experience = Experience(condition_blind=condition_blind,
                                      min_samples=min_samples, coarse_decay=coarse_decay,
@@ -261,11 +270,22 @@ class Being:
                 self.call_net += net_call
 
         # ⑤ 世界执行：后果由法则给，不由它自己宣布
+        # ★ S89：take 之后 word 就进 revealed 了，所以"是不是首次嗅"必须在这里判。
+        pre_sniff = False
+        if self.info_ledger is not None and choice.action == "sniff":
+            _w = getattr(self.env, "word", "")
+            pre_sniff = bool(_w) and _w not in self.env.revealed
         got, mod = self.env.take(choice.action)
         # ★★ 拆账（S14）：法则这一次给的修正里含的是**叫来之后**的那个词。
         #    所以从动作的账里减去"叫"挣来的那一份 —— 动作的功劳归动作、
         #    叫词的归叫词，两笔之和**正好**是它实际拿到的（不重复计，也不吞掉）。
         net_act = net_of(choice.action, got, mod) - net_call
+
+        # ★ S89：信息收益旁路账 —— 只记录，不写回 Experience，不参与本拍决策。
+        if self.info_ledger is not None:
+            self.info_ledger.observe(t, state, choice.action, net_act,
+                                     choice.expected, self.env,
+                                     pre_sniff=pre_sniff)
 
         # ⑤' 表达 —— 把内在状态说出去。
         #    ★★ **同一个引擎**：同一本账、同一套疼、同一套元经验（万物皆可经验）——
@@ -314,6 +334,12 @@ class Being:
             #   只有自愿的后果才算"干净证据"，才配翻案（选出来的那部分含选择偏差）。
             self.experience.record(state, choice.action, net_act,
                                    fresh=choice.explored)
+            # ★ S89：把这一拍的「预测」当动作记一笔 ——
+            #   后果是**应验与否**（±1），不是收益。与行为账共用 `record`，签名不变。
+            #   `state` 用决策时刻的那一个（就是上面这笔的键），两账才可比。
+            if self.predict_on:
+                bet = predict_of(choice)
+                self.experience.record(state, f"预测:{bet}", sign_match(bet, net_act))
             # ★ S39（评审钉子二）：**疼分两路** ——
             #   一路归因到**行为**（`(state, action)`，上面那笔），
             #   一路归因到**用法**（`(state, 用策略)`，这一笔）。

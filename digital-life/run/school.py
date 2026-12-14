@@ -104,7 +104,10 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
          extract_on: bool = False, inconsistent_on: bool = False,
          hidden_on: bool = False, hidden_k: int = 2, hidden_rule: str = "hash",
          sniff_budget: int = -1, infer_on: bool = False,
-         infer_rand: bool = False, preload: dict | None = None):
+         infer_rand: bool = False, preload: dict | None = None,
+         s89_unknown_equal: bool = True, s89_sniff_boost: bool = True,
+         s89_downgrade: bool = True, predict_on: bool = False,
+         info_ledger=None, trace: list | None = None):
     rng = Rand(seed)
     lex = Lexicon(rng.child("lexicon"))
     env = Environment(phase=PHASE_CYCLE[0], rng=rng.child("env"), lexicon=lex)
@@ -122,7 +125,12 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
                   reflex_on=True, voiced=voice, learn=learn, merge_on=merge_on,
                   char_level=char_level, factor_on=factor_on,
                   revalue_on=revalue_on, extract_on=extract_on,
-                  inconsistent_on=inconsistent_on)   # ★ S23 / S24 / S25 / S29 / S74
+                  inconsistent_on=inconsistent_on,
+                  s89_unknown_equal=s89_unknown_equal,
+                  s89_sniff_boost=s89_sniff_boost,
+                  s89_downgrade=s89_downgrade,
+                  predict_on=predict_on,
+                  info_ledger=info_ledger)   # ★ S23 / S24 / S25 / S29 / S74 / S89
     if preload:
         # ★ S86：**本体回归** —— 把别的世界算好的账注入这一个体。
         #   它不是"重新经历一遍"，是直接继承；之后的每一拍照常自己记账。
@@ -180,6 +188,9 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
             bus.publish("world.event", ev)
         env.step()
         r = being.tick(inbox, t, slow=tk.slow)
+        # ★ S89：纯观测钩子（默认 None，不改变任何行为与 rng 序列）
+        if trace is not None:
+            trace.append(r)
         # ★ S25-B 乙臂判据：**甲自己**有没有在危险处境下走 seek（它从没被教过这条路）。
         if "danger" in r.get("state", "") and r.get("action") == "seek":
             seed_signal[0] += 1
