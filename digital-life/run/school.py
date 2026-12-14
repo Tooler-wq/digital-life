@@ -107,7 +107,7 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
          infer_rand: bool = False, preload: dict | None = None,
          s89_unknown_equal: bool = True, s89_sniff_boost: bool = True,
          s89_downgrade: bool = True, predict_on: bool = False,
-         info_ledger=None, trace: list | None = None):
+         info_ledger=None, trace: list | None = None, recent_window: int = 0):
     rng = Rand(seed)
     lex = Lexicon(rng.child("lexicon"))
     env = Environment(phase=PHASE_CYCLE[0], rng=rng.child("env"), lexicon=lex)
@@ -130,7 +130,8 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
                   s89_sniff_boost=s89_sniff_boost,
                   s89_downgrade=s89_downgrade,
                   predict_on=predict_on,
-                  info_ledger=info_ledger)   # ★ S23 / S24 / S25 / S29 / S74 / S89
+                  info_ledger=info_ledger,
+                  recent_window=recent_window)   # ★ S23 / S24 / S25 / S29 / S74 / S89
     if preload:
         # ★ S86：**本体回归** —— 把别的世界算好的账注入这一个体。
         #   它不是"重新经历一遍"，是直接继承；之后的每一拍照常自己记账。

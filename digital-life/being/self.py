@@ -43,7 +43,7 @@ class Being:
                  inconsistent_on: bool = False,
                  s89_unknown_equal: bool = True, s89_sniff_boost: bool = True,
                  s89_downgrade: bool = True, predict_on: bool = False,
-                 info_ledger=None) -> None:
+                 info_ledger=None, recent_window: int = 0) -> None:
         self.name = name
         self.env = env
         self.rng = rng
@@ -72,7 +72,8 @@ class Being:
         # 它自己长的东西：**账在 ledger，决定在 route**
         self.experience = Experience(condition_blind=condition_blind,
                                      min_samples=min_samples, coarse_decay=coarse_decay,
-                                     char_level=char_level, revalue_on=revalue_on)
+                                     char_level=char_level, revalue_on=revalue_on,
+                                     recent_window=recent_window)   # ★ S89 观测窗口
         self.solidify_every = solidify_every
         self.meta = MetaLedger(factor_on=factor_on, extract_on=extract_on)   # ★ S24 / S29
         # ★ S39（评审钉子一）：**策略层独立账本** —— `(情境, 用策略) → 对/错`。

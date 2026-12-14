@@ -22,6 +22,7 @@
 
 from __future__ import annotations
 
+from collections import deque
 from functools import lru_cache
 
 ALWAYS = "always"
@@ -132,7 +133,8 @@ def ladder(state: str) -> tuple[str, ...]:
 class Experience:
     def __init__(self, condition_blind: bool = False,
                  min_samples: int = 8, coarse_decay: float = 0.85,
-                 char_level: bool = False, revalue_on: bool = False) -> None:
+                 char_level: bool = False, revalue_on: bool = False,
+                 recent_window: int = 0) -> None:
         self.condition_blind = condition_blind      # True = 拔掉"经验带条件"这个能力
         # ★ 回退的两把旋钮（S12 情境层级）：
         #   min_samples —— 细层样本到多少才配“直接用”（不够就往下退）
@@ -144,6 +146,12 @@ class Experience:
         # ★ S25：要不要**按最近窗口重估**（默认关 —— 现有行为逐字不变）。
         #   开着时：一条新的关键经历能**压过一百条陈旧的一致经历** = 翻案。
         self.revalue_on = revalue_on
+        # ★ S89：**第二个时间尺度**（默认 0 = 关闭，现有行为逐字不变）。
+        #   每个键额外维护「最近 W 笔」的环形窗口。
+        #   ⚠️ 它只是**观测**：`view()` 不读它，决策不读它。
+        #      要让"最近变差"影响行为，必须另外接线 —— 那是设计选择，不是涌现。
+        self.recent_window = recent_window
+        self._recent: dict[tuple[str, str], deque] = {}
         self.revalues = 0        # ★ 翻案次数：旧结论的**符号**被一条新经历改掉
         self._live: dict[tuple[str, str], dict] = {}
         self._archived: list[dict] = []
@@ -231,6 +239,11 @@ class Experience:
                         self._by_state[key[0]] = {action}
                     else:
                         grp.add(action)
+            if self.recent_window > 0:
+                dq = self._recent.get(key)
+                if dq is None:
+                    dq = self._recent[key] = deque(maxlen=self.recent_window)
+                dq.append(net)
             st["n"] += 1
             st["net"] += net
             if self.revalue_on and fresh:
@@ -255,6 +268,23 @@ class Experience:
         if not self.condition_blind:
             key = (state, action)
             self._track_sign(key, live[key])
+
+    def recent_view(self, state: str, action: str) -> tuple[float, int, str] | None:
+        """★ S89：这个键**最近 W 笔**的均益（观测用，不参与决策）。
+
+        与 `view()` 的唯一区别是时间尺度：`view` 是全历史，这里是最近。
+        精确键的近样本不够（< `min_samples`）时退回该动作的 `always` 近期账；
+        两者都没有就返回 None。
+        """
+        if self.recent_window <= 0:
+            return None
+        dq = self._recent.get((state, action))
+        if dq is not None and len(dq) >= self.min_samples:
+            return sum(dq) / len(dq), len(dq), state
+        dq = self._recent.get((ALWAYS, action))
+        if dq is not None and len(dq) > 0:
+            return sum(dq) / len(dq), len(dq), ALWAYS
+        return None
 
     def total_of(self, action: str) -> int:
         """这个动作一共记了多少笔（O(1)）。
