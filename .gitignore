@@ -20,3 +20,6 @@ desktop.ini
 
 # ── 原始语料（227 MB，超 GitHub 单文件限制；可用 tools/fetch_conceptnet.ps1 或直链重下）──
 digital-life/data/conceptnet_zh.csv
+
+# ── 本地工作记忆（个人日记，不入公开库）──
+.workbuddy/
