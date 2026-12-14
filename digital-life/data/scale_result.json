@@ -1,0 +1,47 @@
+{
+  "S": {
+    "scale": "S",
+    "words": 686,
+    "worlds": 6,
+    "ticks": 30000,
+    "empty": 0.1629,
+    "single": 0.4743,
+    "union": 0.4543,
+    "excess_union": 0.2914,
+    "excess_single": 0.3114,
+    "eff": 0.3481,
+    "infer_hit": 0.4569,
+    "infer_n": 348,
+    "sec": 1.2
+  },
+  "M": {
+    "scale": "M",
+    "words": 1071,
+    "worlds": 8,
+    "ticks": 60000,
+    "empty": 0.1629,
+    "single": 0.4657,
+    "union": 0.5429,
+    "excess_union": 0.38,
+    "excess_single": 0.3029,
+    "eff": 0.4539,
+    "infer_hit": 0.5444,
+    "infer_n": 349,
+    "sec": 3.0
+  },
+  "L": {
+    "scale": "L",
+    "words": 1312,
+    "worlds": 10,
+    "ticks": 100000,
+    "empty": 0.1629,
+    "single": 0.5314,
+    "union": 0.5629,
+    "excess_union": 0.4,
+    "excess_single": 0.3686,
+    "eff": 0.4778,
+    "infer_hit": 0.5629,
+    "infer_n": 350,
+    "sec": 6.1
+  }
+}

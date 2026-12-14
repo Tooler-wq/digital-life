@@ -101,17 +101,32 @@ def live(seed: int = 42, ticks: int = DEFAULT_TICKS, learn: bool = True,
          revalue_on: bool = False, peer: str | None = None,
          out: list | None = None, peer_lo: float | None = None,
          peer_seed: bool = False, merge_on: bool = True,
-         extract_on: bool = False):
+         extract_on: bool = False, inconsistent_on: bool = False,
+         hidden_on: bool = False, hidden_k: int = 2, hidden_rule: str = "hash",
+         sniff_budget: int = -1, infer_on: bool = False,
+         infer_rand: bool = False, preload: dict | None = None):
     rng = Rand(seed)
     lex = Lexicon(rng.child("lexicon"))
     env = Environment(phase=PHASE_CYCLE[0], rng=rng.child("env"), lexicon=lex)
+    if hidden_on:
+        env.hidden_on = True
+        env.hidden_k = hidden_k
+        env.hidden_rule = hidden_rule
+        env.sniff_budget = sniff_budget
+        env.infer_on = infer_on
+        env.infer_rand = infer_rand
     factory = Factory(rng=rng.child("factory"), ambient_every=25)
     journal = Journal()
     bus = Bus(journal)
     being = Being("个体", env=env, rng=rng.child("being"), journal=journal,
                   reflex_on=True, voiced=voice, learn=learn, merge_on=merge_on,
                   char_level=char_level, factor_on=factor_on,
-                  revalue_on=revalue_on, extract_on=extract_on)   # ★ S23 / S24 / S25 / S29
+                  revalue_on=revalue_on, extract_on=extract_on,
+                  inconsistent_on=inconsistent_on)   # ★ S23 / S24 / S25 / S29 / S74
+    if preload:
+        # ★ S86：**本体回归** —— 把别的世界算好的账注入这一个体。
+        #   它不是"重新经历一遍"，是直接继承；之后的每一拍照常自己记账。
+        being.experience.import_live(preload)
     tb = default_toolbox() if organs else None
     clock = Clock(slow_every=10)
     word_rng = rng.child("words")

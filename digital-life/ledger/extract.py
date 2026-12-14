@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 MIN_SAMPLES = 20       # = **EXTRACT_MIN_SAMPLES**：树多细（拆分的样本门槛）
 MIN_GAP = 0.05
@@ -86,10 +87,14 @@ WORD_DIM = "词"
 WORD_MIN_DEPTH = 0
 
 
-def parts_of(state: str) -> list[tuple[str, str]]:
-    """把情境拆成**条件的坐标**（认知二说的「元素」）。
+@lru_cache(maxsize=200_000)
+def _parts_of_cached(state: str) -> tuple[tuple[str, str], ...]:
+    """`parts_of` 的**缓存核心**（S68 加的纯加速）。
 
-        rich+calm+兽果#hungry → [(档位,rich), (天气,calm), (词,兽果), (状态,hungry)]
+    ★ 为什么要加：cProfile 实测 `parts_of` 在 4 万拍里被调用 **1,429,877 次**（8.9s），
+      占 `extract` 总时间的 **2/3** —— 同一个串被反复解析几十次。
+    ★ 为什么可以加：它只由 `state` 决定（纯函数），**返回 tuple（不可变）**。
+      ⚠️ 缓存共享 → 调用方**只读**（已逐个查过：全部是 `dict(...)` / `for d,v in` / 列表推导）。
     """
     core, _, flag = state.partition("#")
     ps = core.split("+")
@@ -105,7 +110,18 @@ def parts_of(state: str) -> list[tuple[str, str]]:
         out.append(("词", "+".join(ps[2:])))
     if flag:
         out.append(("状态", flag))
-    return out
+    return tuple(out)
+
+
+def parts_of(state: str) -> list[tuple[str, str]]:
+    """把情境拆成**条件的坐标**（认知二说的「元素」）。
+
+        rich+calm+兽果#hungry → [(档位,rich), (天气,calm), (词,兽果), (状态,hungry)]
+
+    ★ S68：走缓存（见 `_parts_of_cached`）。返回**新 list**（每次），
+      所以调用方即使改了它也不影响缓存 —— 与原版行为**逐字一致**。
+    """
+    return list(_parts_of_cached(state))
 
 
 @dataclass
@@ -149,37 +165,78 @@ def split_once(rows, allow_word: bool = False) -> dict | None:
     """在一批个案里，找**一个**分得最开的条件（各自拆 —— 不含组合）。
 
     ★ S35：`allow_word` = 这一层**允不允许**用「词」拆（护栏二：词只做叶子）。
+
+    ★★ S81 纯加速（**不改语义**）：原来有三重浪费 ——
+      · `dict(parts_of(state))` 在**每个 dim** 上重算一遍（6 倍）
+      · 内层找 `rest` 时又对**全部 rows** 扫一遍（每 value 一次 → O(rows²)）
+      · `_rate`/`_majority` 里的 `sum()` 反复重算
+    → 现在：`parts` **每个个案只算一次**，两侧按 `dim` **分组索引**，合计**增量累计**。
+      实测（240k 拍）：`总扫描量` 770,664 → 见台子读数；语义逐字一致（下面同一套比较）。
     """
+    # ★ 预处理：每个个案的「坐标」只解析一次
+    parsed = [(dict(parts_of(state)), ok, bad, state) for state, ok, bad in rows]
+    # 全局合计（增量累计，不再反复 sum）
+    g_ok = 0
+    g_bad = 0
+    for _p, ok, bad, _s in parsed:
+        g_ok += ok
+        g_bad += bad
+    base_major = max(g_ok, g_bad) / max(1, g_ok + g_bad)
+
     best = None
     dims = DIMS + ((WORD_DIM,) if allow_word else ())
     for dim in dims:
-        vals: dict[str, list] = {}
-        for state, ok, bad in rows:
-            got = dict(parts_of(state)).get(dim)
-            if got is None:
+        # ★ 按 dim 的值分组：**一趟扫完**，且保留原始个案（side/rest 直接用，不再二次扫）
+        groups: dict[str, list] = {}
+        for p, ok, bad, state in parsed:
+            v = p.get(dim)
+            if v is None:
                 continue
-            vals.setdefault(got, []).append((state, ok, bad))
-        if len(vals) < 2:
+            groups.setdefault(v, []).append((state, ok, bad))
+        if len(groups) < 2:
             continue
-        for v, side in vals.items():
-            rest = [r for r in rows if dict(parts_of(r[0])).get(dim) != v]
-            n_side = sum(r[1] + r[2] for r in side)
-            n_rest = sum(r[1] + r[2] for r in rest)
+        # 该 dim 下「有值的」合计（= 全部 side 之和）
+        d_ok = 0
+        d_bad = 0
+        tot: dict[str, list[int]] = {}
+        for v, side in groups.items():
+            s_ok = 0
+            s_bad = 0
+            for _st, ok, bad in side:
+                s_ok += ok
+                s_bad += bad
+            tot[v] = [s_ok, s_bad]
+            d_ok += s_ok
+            d_bad += s_bad
+        # 无值的那些（rest 里要算上）
+        u_ok = g_ok - d_ok
+        u_bad = g_bad - d_bad
+        for v, side in groups.items():
+            s_ok, s_bad = tot[v]
+            r_ok = d_ok - s_ok + u_ok
+            r_bad = d_bad - s_bad + u_bad
+            n_side = s_ok + s_bad
+            n_rest = r_ok + r_bad
             if n_side < MIN_SAMPLES or n_rest < MIN_SAMPLES:
                 continue
-            a, b = _rate(side), _rate(rest)
+            a = 0.0 if n_side == 0 else s_ok / n_side
+            b = 0.0 if n_rest == 0 else r_ok / n_rest
             gap = abs(a - b)
             # ★ 钉子 ③：停止条件在此生效 —— 差不够，这一刀不值得
             if gap < MIN_GAP:
                 continue
             # 预测提升：拆完各猜多数，比"一律猜一个"好多少
-            gain = ((_majority(side) * n_side + _majority(rest) * n_rest)
-                    / (n_side + n_rest)) - _majority(rows)
+            m_side = max(s_ok, s_bad) / max(1, n_side)
+            m_rest = max(r_ok, r_bad) / max(1, n_rest)
+            gain = ((m_side * n_side + m_rest * n_rest)
+                    / max(1, n_side + n_rest)) - base_major
             if gain < MIN_GAIN:
                 continue
             if best is None or gap > best["gap"]:
+                # ⚠️ 只在**要更新 best 时**才构造 side/rest（一整个 harvest 里至多几次）
+                restl = [r for r in rows if dict(parts_of(r[0])).get(dim) != v]
                 best = {"dim": dim, "value": v, "gap": gap, "gain": gain,
-                        "side": side, "rest": rest}
+                        "side": side, "rest": restl}
     return best
 
 

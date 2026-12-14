@@ -19,6 +19,11 @@ ACTIONS: dict[str, dict] = {
     "seek": {"kind": "flow",  "cost": 3.0},
     "grab": {"kind": "stock", "amount": 10.0, "cost": 3.0},
     "hide": {"kind": "none",  "cost": 2.5},
+    # ★★ S83：**嗅** —— 不换后果，只把 state 里的 `?` 变成 `danger`/`safe`。
+    #   ⚠️ 它**不进 `net_of` 的账**（见下）：观察没有代谢。
+    #   为什么必须免费：若嗅一次就 `mean < 0` → 一票否决 → **只嗅一次就再也不嗅**，
+    #   而 `?` 是**所有未揭示词共享的键** —— 那等于把整条通道一次性焊死。
+    "sniff": {"kind": "none", "cost": 0.0},
 }
 
 # ★★ 「说」也只是一类动作 —— **万物皆可经验**：
@@ -54,4 +59,8 @@ def net_of(action: str, got: float, mod: float = 0.0) -> float:
     个体不知道它从哪来，只知道"这次比预期好/差" —— 这正是"经历"该有的样子。
     """
     spec = spec_of(action)
+    if action == "sniff":
+        # ★ S83：观察买的是**信息**，不付代谢。`mod` 是世界的判罚：
+        #   还没嗅过 → 0（免费获得一个条件）；已经嗅过 → −2.0（白费一拍）。
+        return float(mod)
     return float(got) - spec["cost"] - BASE_METABOLISM + float(mod)

@@ -26,6 +26,22 @@ from functools import lru_cache
 
 ALWAYS = "always"
 
+# ★ S74：**「不一致」的阈值** —— θ = 0.25。
+#
+# 【依据】S73 画**检出/误报曲线**定的（**不是拍数**）：
+#   · TRAIN 精确率 1.00（检出 49 / 误报 0）　· VALID 0.86　· TEST 0.91 → **不过拟合**
+#   · 默认世界（无隐藏变量）该值**最大值 = 0.000** → **完全不误报**
+# ⚠️ 为什么不用「更严的 0.30」：它把检出从 49 砍到 28（漏一半）。
+#    为什么不用「更松的 0.20」：开始出现误报（4 个），触发率也涨到 88.7%。
+INCONSISTENT_THETA = 0.25
+
+# ★ S74：**稀疏性**门槛（S73 的第三条判据）——
+#   只在「不一致的串是**少数**」时，才让被否决的路复活。
+#   ⚠️ 为什么必须有：全局随机噪声会让**每个**串都不一致（拍比例 95%）→
+#     那不是「条件」，是噪声 → 一律复活 = 放弃学习。
+# 【拍的】0.25 —— 没做过扫描；它的作用是「挡住全局噪声」，量级待验。
+INCONSISTENT_MAX_FRAC = 0.25
+
 REVALUE_MIN_FRESH = 3  # ★ S25：干净证据（自愿试过的）至少攒这么多条，才配翻案
 
 
@@ -258,6 +274,38 @@ class Experience:
         """
         return self._n_states.get(action, 0)
 
+    def inconsistent(self, state: str, action: str, theta: float | None = None) -> bool:
+        """★ S74：这个串下的后果**自相矛盾**吗？（同一串，成/败都不少）
+
+        ### 为什么需要它（S70/S71 证的两个事实）
+        账本**一直在记** `ok`/`bad`，但 `mean_of` 只返回 `net/n`。
+        ★ 而 `mean` 对**双峰**是**假期望值** —— 它落在两簇之间（38/38 全部如此）：
+
+            rich+stranger+果火#full   低簇 −7.50   高簇 +2.50   mean −0.22
+            ↑ mean 是负的，但 **69% 的时候是 +2.50** → 「明确亏 → 一票否决」**错了**
+
+        ### 判据（S73 用检出/误报曲线定的，**不是拍的**）
+            `min(ok, bad) / (ok + bad) >= INCONSISTENT_THETA`
+        · θ = 0.25：【依据】S73 画曲线定 —— TRAIN 精确率 1.00、VALID 0.86、TEST 0.91
+        · 默认世界（无隐藏变量）该值最大值 = **0.000** → **完全不误报**
+        · ⚠️ **不要另加「幅度 |mean|」判据**：真双峰里 31% 的 `|mean| < 1.0`
+          （两簇 ±5 **互相抵消**）→ 加了会漏掉它们（实测检出 49 → 38）。**S73 证过。**
+
+        ⚠️ **稀疏性由调用方把关**（S73 的第三条判据）：
+          全局噪声会让**每个**串都不一致（拍比例 90%+）→ 那不是条件。
+          所以 `Nerves.choose` 只在「不一致是**少数**」时才让这条路复活。
+        """
+        if theta is None:
+            theta = INCONSISTENT_THETA
+        st = self._live.get((state, action))
+        if st is None or not theta:
+            return False
+        ok, bad = st["ok"], st["bad"]
+        tot = ok + bad
+        if tot <= 0:
+            return False
+        return min(ok, bad) / tot >= theta
+
     def crossed(self, action: str) -> bool:
         """这个动作**有没有异号**（有的情境赚、有的情境亏）。O(1)。
 
@@ -404,6 +452,34 @@ class Experience:
           只是不再每拍重算一遍（账每拍都在变 → 那条路径就是长跑变慢的来源之一）。
         """
         return self._by_state
+
+    # -- 多元宇宙：导出 / 注入 --------------------------------------------
+    def export_live(self) -> dict:
+        """把活跃账导出成一包可跨进程搬动的数据（键 = `state\\x00action`）。
+
+        ★ S86：多元宇宙的原料。一个世界跑完，交出来的就是这一包。
+        """
+        return {f"{s}\x00{a}": dict(st) for (s, a), st in self._live.items()}
+
+    def import_live(self, rows: dict) -> int:
+        """把外面算好的账**注入**成自己的（本体回归的第一步）。返回注入条数。
+
+        ⚠️ 只重建索引，不改语义：`n/ok/bad/net` 原样搬进来，
+           `_by_state` / `_sign_*` / `_n_by_action` 跟着重算一遍。
+           **这不是学习，是继承** —— 后面每一拍照常按自己的经历记账。
+        """
+        got = 0
+        for k, st in rows.items():
+            s, a = k.split("\x00", 1)
+            self._live[(s, a)] = {"n": st["n"], "ok": st["ok"],
+                                  "bad": st["bad"], "net": st["net"]}
+            self._n_by_action[a] = self._n_by_action.get(a, 0) + st["n"]
+            if s != ALWAYS:
+                self._n_states[a] = self._n_states.get(a, 0) + 1
+                self._by_state.setdefault(s, set()).add(a)
+            self._track_sign((s, a), self._live[(s, a)])
+            got += 1
+        return got
 
     # -- 观测 ------------------------------------------------------------
     @property

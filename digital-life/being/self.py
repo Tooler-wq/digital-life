@@ -38,7 +38,8 @@ class Being:
                  min_samples: int = MIN_SAMPLES, coarse_decay: float = COARSE_DECAY,
                  solidify_every: int = SOLIDIFY_EVERY, char_level: bool = False,
                  factor_on: bool = False, revalue_on: bool = False,
-                 drive_lo: float | None = None, extract_on: bool = False) -> None:
+                 drive_lo: float | None = None, extract_on: bool = False,
+                 inconsistent_on: bool = False) -> None:
         self.name = name
         self.env = env
         self.rng = rng
@@ -57,7 +58,8 @@ class Being:
         self.call_effect = call_effect          # False = **世界不听**（对照实验用：叫了不生效）
         self.digest_on = digest_on              # True  = 会把账本消化回可控大小
         self.blind_anchor = blind_anchor        # True  = **没有锚**（对照实验用）
-        self.nerves = nerves if nerves is not None else Nerves()
+        self.nerves = nerves if nerves is not None else Nerves(
+            inconsistent_on=inconsistent_on)   # ★ S74
         # 它自己长的东西：**账在 ledger，决定在 route**
         self.experience = Experience(condition_blind=condition_blind,
                                      min_samples=min_samples, coarse_decay=coarse_decay,
@@ -181,10 +183,22 @@ class Being:
 
         # ③ 找哪个：先看这条路熟没熟（快路径），没熟才要想（慢路径）
         direct = None
-        if self.reflex_on:
+        # ★★ S83：**「嗅:?」不许走反射** —— 反射的定义是「熟到不用想」，
+        #   而 `嗅:?` 的定义恰恰是「**我不知道**」。让它直出 = 拿不熟当熟。
+        #   ⚠️ 这是个真坑（S83 实测）：状态空间一小，反射几十拍就把 `?` 凝固成
+        #      「见到就 grab」→ 此后**永远不走 `choose`** → 探索通道一次也不用
+        #      （三组数字逐字相同，改权重完全无效）。
+        if self.reflex_on and "嗅:?" not in state and "嗅:-" not in state:
             look = self.index.lookup(state, self.experience, self.reflex)
             direct = look.direct
             self.bypassed += look.bypassed
+        # ★★ S84：**探测永远不能是「熟到不用想」**。
+        #   反射是「这条路走过太多次，闭眼都对」；而 sniff 的定义是「我现在不知道」。
+        #   把 sniff 放进反射索引，等于把「不知道」固化成习惯 ——
+        #   实测（S84）：预算 10 次，实际嗅了 46 次，36 次是从这条快路径漏出去的，
+        #   决策层的过滤一个字都没拦住（它压根没经过决策层）。
+        if direct == "sniff":
+            direct = None
         if direct is not None:
             v = self.experience.view(state, direct)
             choice = Choice(action=direct, expected=(v[0] if v else None), source="reflex")

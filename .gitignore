@@ -17,3 +17,6 @@ desktop.ini
 
 # Reasonix 后台任务的运行产物（不是代码）
 .reasonix/tasks/
+
+# ── 原始语料（227 MB，超 GitHub 单文件限制；可用 tools/fetch_conceptnet.ps1 或直链重下）──
+digital-life/data/conceptnet_zh.csv

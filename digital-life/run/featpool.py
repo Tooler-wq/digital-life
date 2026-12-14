@@ -83,15 +83,19 @@ def part_of(key: str) -> str:
 def candidate_features(state: str) -> dict:
     """把 `state` 串拆成 `{维度名: 值}` —— 维度集**可扩展**的地方。
 
-    情境串的样子（实测）：
-        `档位=rich|=rich=|天气=stranger|词=响果|状态=full`
+    ⚠️ **S67 修 bug**：这里原来按 `|` / `=` 切串，但**实际串不是那个格式**。
+       实际串（repr 实测）：
+
+           'rich+calm+霜风#hungry'
+
+       原解析器读出来是 `{'段数':'1','符号串':'无','首符号':'无','有数字':'无'}`
+       —— **写死的 4 个维度一个都没解析到** → 于是每个候选都退化成**常数键**
+       （节点数 2、增量 0）→ **S58/S59 那一整轮「候选池」读数全废**。
+
+    ★ 现在用项目自己的解析器 `ex.parts_of`（S35 修过它的 bug），**不再自己切串**。
     """
-    segs = [s for s in state.split("|") if s]
-    kv = {}
-    for s in segs:
-        if "=" in s:
-            k, _sep, v = s.partition("=")
-            kv[k] = v
+    ps = ex.parts_of(state)          # [(档位,rich), (天气,calm), (词,霜风), (状态,hungry)]
+    kv = dict(ps)
     f = {}
     # —— 现有（写死的 4 个）
     for d in FIXED:
@@ -104,25 +108,18 @@ def candidate_features(state: str) -> dict:
         f["词尾字"] = w[-1] if w else "空"
         f["词长"] = str(len(w))
         f["词中字"] = w[len(w) // 2] if w else "空"
-    # 段数（情境有多长）
-    f["段数"] = str(len(segs))
-    # 每个前缀段**用的符号**（`=rich` 还是 `≠rich`）
-    signs = []
-    for s in segs:
-        if s.startswith("="):
-            signs.append("正")
-        elif s.startswith("≠"):
-            signs.append("负")
-    f["符号串"] = "".join(signs) or "无"
-    # 第一个前缀段的符号（第一层通常在切它）
-    f["首符号"] = signs[0] if signs else "无"
-    # 值里有没有数字
-    f["有数字"] = "有" if any(c.isdigit() for c in state) else "无"
+    # 段数（情境有几个坐标：档位/天气/词/状态）
+    f["段数"] = str(len(ps))
+    # ⚠️ 原来还有「符号串 / 首符号 / 有数字」三个候选 —— **已删**（S67）：
+    #   「符号串/首符号」指的是 `=rich` / `≠rich` 那种前缀符号，
+    #   那是 `ledger/extract.py` **内部路径**的表示，**实际 state 串里没有**；
+    #   「有数字」在实际串里恒为「无」（串里根本没有数字）。
+    #   三个都是**恒常数** → 放进池里只会让 `margin` 无谓收紧，是假候选。
     return f
 
 
 ALL_DIMS = tuple(sorted(set(FIXED) | {
-    "词首字", "词尾字", "词长", "词中字", "段数", "符号串", "首符号", "有数字",
+    "词首字", "词尾字", "词长", "词中字", "段数",
 }))
 
 
@@ -187,7 +184,7 @@ def main() -> int:
     print("  S58 候选维度池 —— 「让维度集从经历里长出来」")
     hr()
     print(f"  ★ 写死的 4 个：{list(FIXED)}")
-    print(f"  ★ 候选池共 {len(ALL_DIMS)} 个维度（新增：词首字/词尾字/词长/词中字/段数/符号串/首符号/有数字）")
+    print(f"  ★ 候选池共 {len(ALL_DIMS)} 个维度（新增：词首字/词尾字/词长/词中字/段数）")
 
     _e, being, _l, _t, _c, _p = school.live(
         seed=args.seed, ticks=args.ticks, merge_on=False, extract_on=True)

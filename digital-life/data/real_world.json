@@ -1,0 +1,3412 @@
+{
+"一零一": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"丁香魚": {
+"cls": "食",
+"parent": "小菜",
+"rel": "/r/IsA"
+},
+"七喜": {
+"cls": "食",
+"parent": "飲料",
+"rel": "/r/IsA"
+},
+"三寶": {
+"cls": "食",
+"parent": "主菜",
+"rel": "/r/IsA"
+},
+"三寶飯": {
+"cls": "食",
+"parent": "食物",
+"rel": "/r/IsA"
+},
+"三明治": {
+"cls": "食",
+"parent": "食物",
+"rel": "/r/IsA"
+},
+"三杯雞": {
+"cls": "食",
+"parent": "主菜",
+"rel": "/r/IsA"
+},
+"三色蛋": {
+"cls": "食",
+"parent": "小菜",
+"rel": "/r/IsA"
+},
+"下酒菜": {
+"cls": "食",
+"parent": "小菜",
+"rel": "/r/IsA"
+},
+"下麵": {
+"cls": "食",
+"parent": "麵",
+"rel": "/r/IsA"
+},
+"世貿": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"中山堂": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"中山高": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"中暑": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"中正堂": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"中正廟": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"中正路": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"中藥": {
+"cls": "食",
+"parent": "食材",
+"rel": "/r/IsA"
+},
+"串燒": {
+"cls": "食",
+"parent": "夜市小吃",
+"rel": "/r/IsA"
+},
+"丸子": {
+"cls": "食",
+"parent": "小菜",
+"rel": "/r/IsA"
+},
+"主人": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"乖乖": {
+"cls": "食",
+"parent": "零食",
+"rel": "/r/IsA"
+},
+"九份": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"九層塔": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"乳牛": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"乳酪": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"乳酪塔": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"乳酪條": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"乾拌麵": {
+"cls": "食",
+"parent": "麵",
+"rel": "/r/IsA"
+},
+"乾糧": {
+"cls": "食",
+"parent": "食物",
+"rel": "/r/IsA"
+},
+"乾絲": {
+"cls": "食",
+"parent": "小菜",
+"rel": "/r/IsA"
+},
+"乾面": {
+"cls": "食",
+"parent": "麵",
+"rel": "/r/IsA"
+},
+"乾麵": {
+"cls": "食",
+"parent": "麵",
+"rel": "/r/IsA"
+},
+"乾麵絲": {
+"cls": "食",
+"parent": "小菜",
+"rel": "/r/IsA"
+},
+"五花肉": {
+"cls": "食",
+"parent": "小菜",
+"rel": "/r/IsA"
+},
+"交朋友": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"交流道": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"享受": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"京華城": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"人性": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"人蔘": {
+"cls": "食",
+"parent": "食材",
+"rel": "/r/IsA"
+},
+"人類": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"介藍菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"仙人掌": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"仙草": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"仙草凍": {
+"cls": "食",
+"parent": "飲料",
+"rel": "/r/IsA"
+},
+"仙草茶": {
+"cls": "食",
+"parent": "飲料",
+"rel": "/r/IsA"
+},
+"仙草蜜": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"仙貝": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"企鵝": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"休學": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"佛跳牆": {
+"cls": "食",
+"parent": "主菜",
+"rel": "/r/IsA"
+},
+"便利貼": {
+"cls": "具",
+"parent": "文具",
+"rel": "/r/IsA"
+},
+"便當": {
+"cls": "食",
+"parent": "主菜",
+"rel": "/r/IsA"
+},
+"便秘": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"保久乳": {
+"cls": "食",
+"parent": "飲料",
+"rel": "/r/IsA"
+},
+"保力達": {
+"cls": "食",
+"parent": "飲料",
+"rel": "/r/IsA"
+},
+"信封": {
+"cls": "具",
+"parent": "文具",
+"rel": "/r/IsA"
+},
+"修車廠": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"倉鼠": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"倫敦眼": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"值日生": {
+"cls": "食",
+"parent": "飲料",
+"rel": "/r/IsA"
+},
+"停車塔": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"健怡": {
+"cls": "食",
+"parent": "飲料",
+"rel": "/r/IsA"
+},
+"傅鐘": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"傢俱": {
+"cls": "具",
+"parent": "用品",
+"rel": "/r/IsA"
+},
+"傻子": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"優格": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"優酪乳": {
+"cls": "食",
+"parent": "飲料",
+"rel": "/r/IsA"
+},
+"先生": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"兔子": {
+"cls": "食",
+"parent": "食物",
+"rel": "/r/IsA"
+},
+"全家": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"兩棲類": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"八卦山": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"八寶粥": {
+"cls": "食",
+"parent": "主菜",
+"rel": "/r/IsA"
+},
+"公主": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"公園": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"公車站": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"六福村": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"兵馬俑": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"冬瓜": {
+"cls": "食",
+"parent": "食材",
+"rel": "/r/IsA"
+},
+"冬瓜露": {
+"cls": "食",
+"parent": "飲料",
+"rel": "/r/IsA"
+},
+"冬粉": {
+"cls": "食",
+"parent": "麵",
+"rel": "/r/IsA"
+},
+"冰品": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"冰塔": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"冰山": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"冰愛玉": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"冰棒": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"冰沙": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"冰淇凌": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"冰淇淋": {
+"cls": "食",
+"parent": "夜市小吃",
+"rel": "/r/IsA"
+},
+"冰淇琳": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"冰砂": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"冰箱": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"冰糖": {
+"cls": "食",
+"parent": "食物",
+"rel": "/r/IsA"
+},
+"冰茶": {
+"cls": "食",
+"parent": "飲料",
+"rel": "/r/IsA"
+},
+"冷氣": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"冷氣機": {
+"cls": "具",
+"parent": "電器",
+"rel": "/r/IsA"
+},
+"冷泡茶": {
+"cls": "食",
+"parent": "飲料",
+"rel": "/r/IsA"
+},
+"冷麵": {
+"cls": "食",
+"parent": "麵",
+"rel": "/r/IsA"
+},
+"凱旋門": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"凳子": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"刀削麵": {
+"cls": "食",
+"parent": "主菜",
+"rel": "/r/IsA"
+},
+"刀子": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"切仔麵": {
+"cls": "食",
+"parent": "夜市小吃",
+"rel": "/r/IsA"
+},
+"刮鬍刀": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"刷刷鍋": {
+"cls": "食",
+"parent": "主菜",
+"rel": "/r/IsA"
+},
+"刷子": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"剩飯": {
+"cls": "食",
+"parent": "食物",
+"rel": "/r/IsA"
+},
+"剪刀": {
+"cls": "兵",
+"parent": "刀",
+"rel": "/r/IsA"
+},
+"創意": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"劍筍": {
+"cls": "食",
+"parent": "小菜",
+"rel": "/r/IsA"
+},
+"加油站": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"動物": {
+"cls": "兽",
+"parent": "寵物",
+"rel": "/r/IsA"
+},
+"動物園": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"化妝台": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"北極": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"北極星": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"北車": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"千層派": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"千層糕": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"千層麵": {
+"cls": "食",
+"parent": "麵",
+"rel": "/r/IsA"
+},
+"千里河": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"南極星": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"南瓜": {
+"cls": "食",
+"parent": "食材",
+"rel": "/r/IsA"
+},
+"南瓜派": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"博物館": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"原子筆": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"厭食": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"叉子": {
+"cls": "具",
+"parent": "器具",
+"rel": "/r/IsA"
+},
+"叉燒": {
+"cls": "食",
+"parent": "主菜",
+"rel": "/r/IsA"
+},
+"叉燒包": {
+"cls": "食",
+"parent": "食物",
+"rel": "/r/IsA"
+},
+"口紅膠": {
+"cls": "具",
+"parent": "文具",
+"rel": "/r/IsA"
+},
+"口蹄疫": {
+"cls": "病",
+"parent": "疾病",
+"rel": "/r/IsA"
+},
+"古蹟": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"可樂": {
+"cls": "食",
+"parent": "食材",
+"rel": "/r/IsA"
+},
+"可樂果": {
+"cls": "食",
+"parent": "零食",
+"rel": "/r/IsA"
+},
+"可樂餅": {
+"cls": "食",
+"parent": "主菜",
+"rel": "/r/IsA"
+},
+"可麗餅": {
+"cls": "食",
+"parent": "夜市小吃",
+"rel": "/r/IsA"
+},
+"台北": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"台北市": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"台大": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"台東": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"台灣": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"台科大": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"吊鐘燒": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"名人": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"名建築": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"吐司": {
+"cls": "食",
+"parent": "麵包",
+"rel": "/r/IsA"
+},
+"向日葵": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"含羞草": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"吳哥窟": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"吳郭魚": {
+"cls": "兽",
+"parent": "魚",
+"rel": "/r/IsA"
+},
+"吵雜": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"吸塵器": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"吸管": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"吹風機": {
+"cls": "具",
+"parent": "電器",
+"rel": "/r/IsA"
+},
+"吻仔魚": {
+"cls": "兽",
+"parent": "魚",
+"rel": "/r/IsA"
+},
+"味精": {
+"cls": "食",
+"parent": "食材",
+"rel": "/r/IsA"
+},
+"和果子": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"咖哩": {
+"cls": "食",
+"parent": "主菜",
+"rel": "/r/IsA"
+},
+"咖哩飯": {
+"cls": "食",
+"parent": "食物",
+"rel": "/r/IsA"
+},
+"咖啡": {
+"cls": "食",
+"parent": "食物",
+"rel": "/r/IsA"
+},
+"咖啡凍": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"咳嗽": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"哈密瓜": {
+"cls": "食",
+"parent": "水果",
+"rel": "/r/IsA"
+},
+"哈蜜爪": {
+"cls": "食",
+"parent": "水果",
+"rel": "/r/IsA"
+},
+"哈蜜瓜": {
+"cls": "食",
+"parent": "水果",
+"rel": "/r/IsA"
+},
+"哨子麵": {
+"cls": "食",
+"parent": "麵",
+"rel": "/r/IsA"
+},
+"哺乳類": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"商店": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"啤酒": {
+"cls": "食",
+"parent": "飲料",
+"rel": "/r/IsA"
+},
+"喝茶": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"喝酒": {
+"cls": "食",
+"parent": "飲料",
+"rel": "/r/IsA"
+},
+"喬巴": {
+"cls": "兽",
+"parent": "生物",
+"rel": "/r/IsA"
+},
+"喬麥": {
+"cls": "食",
+"parent": "麵",
+"rel": "/r/IsA"
+},
+"嗶波": {
+"cls": "兽",
+"parent": "生物",
+"rel": "/r/IsA"
+},
+"嘉義": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"嘴巴": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"嘿森林": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"器具": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"四季豆": {
+"cls": "食",
+"parent": "小菜",
+"rel": "/r/IsA"
+},
+"四物": {
+"cls": "食",
+"parent": "食材",
+"rel": "/r/IsA"
+},
+"回歸線": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"困擾": {
+"cls": "病",
+"parent": "疾病",
+"rel": "/r/IsA"
+},
+"圓環": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"圓規": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"圖書館": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"土司": {
+"cls": "食",
+"parent": "麵包",
+"rel": "/r/IsA"
+},
+"土撥鼠": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"土豆": {
+"cls": "食",
+"parent": "小菜",
+"rel": "/r/IsA"
+},
+"地名牌": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"地圖": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"地址": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"地壇": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"地爪葉": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"地瓜": {
+"cls": "食",
+"parent": "食材",
+"rel": "/r/IsA"
+},
+"地瓜球": {
+"cls": "食",
+"parent": "夜市小吃",
+"rel": "/r/IsA"
+},
+"地瓜葉": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"地界標": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"坦克": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"型男": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"城市": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"城隍廟": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"基隆": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"塔塔加": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"墨魚麵": {
+"cls": "食",
+"parent": "麵",
+"rel": "/r/IsA"
+},
+"墾丁": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"壞人": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"士林": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"壽司": {
+"cls": "食",
+"parent": "主菜",
+"rel": "/r/IsA"
+},
+"外省麵": {
+"cls": "食",
+"parent": "麵",
+"rel": "/r/IsA"
+},
+"多喝水": {
+"cls": "食",
+"parent": "飲料",
+"rel": "/r/IsA"
+},
+"多多": {
+"cls": "食",
+"parent": "飲料",
+"rel": "/r/IsA"
+},
+"多多綠": {
+"cls": "食",
+"parent": "飲料",
+"rel": "/r/IsA"
+},
+"夜市": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"夜店": {
+"cls": "地",
+"parent": "場所",
+"rel": "/r/IsA"
+},
+"夢時代": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"夢皇家": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"大乾麵": {
+"cls": "食",
+"parent": "麵",
+"rel": "/r/IsA"
+},
+"大亨堡": {
+"cls": "食",
+"parent": "食物",
+"rel": "/r/IsA"
+},
+"大佛": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"大便": {
+"cls": "食",
+"parent": "食物",
+"rel": "/r/IsA"
+},
+"大創": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"大叔": {
+"cls": "兽",
+"parent": "生物",
+"rel": "/r/IsA"
+},
+"大商標": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"大地標": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"大學": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"大屯山": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"大廈": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"大建築": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"大捲": {
+"cls": "食",
+"parent": "食物",
+"rel": "/r/IsA"
+},
+"大樓": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"大河": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"大滷麵": {
+"cls": "食",
+"parent": "麵",
+"rel": "/r/IsA"
+},
+"大熱狗": {
+"cls": "食",
+"parent": "夜市小吃",
+"rel": "/r/IsA"
+},
+"大白菜": {
+"cls": "食",
+"parent": "小菜",
+"rel": "/r/IsA"
+},
+"大笨鐘": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"大肚魚": {
+"cls": "兽",
+"parent": "魚",
+"rel": "/r/IsA"
+},
+"大腸": {
+"cls": "食",
+"parent": "夜市小吃",
+"rel": "/r/IsA"
+},
+"大腸頭": {
+"cls": "食",
+"parent": "小菜",
+"rel": "/r/IsA"
+},
+"大蒜": {
+"cls": "食",
+"parent": "食材",
+"rel": "/r/IsA"
+},
+"大象": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"大賣場": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"大路妹": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"大遠百": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"大閘蟹": {
+"cls": "食",
+"parent": "主菜",
+"rel": "/r/IsA"
+},
+"大阪城": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"大阪燒": {
+"cls": "食",
+"parent": "夜市小吃",
+"rel": "/r/IsA"
+},
+"大陸妹": {
+"cls": "食",
+"parent": "食物",
+"rel": "/r/IsA"
+},
+"大雁塔": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"大頭菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"大魯麵": {
+"cls": "食",
+"parent": "麵",
+"rel": "/r/IsA"
+},
+"大鵰": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"大麥克": {
+"cls": "食",
+"parent": "主菜",
+"rel": "/r/IsA"
+},
+"大麵羹": {
+"cls": "食",
+"parent": "麵",
+"rel": "/r/IsA"
+},
+"大黃瓜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"天丼": {
+"cls": "食",
+"parent": "主菜",
+"rel": "/r/IsA"
+},
+"天壇": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"天安門": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"天橋": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"天竺鼠": {
+"cls": "兽",
+"parent": "生物",
+"rel": "/r/IsA"
+},
+"天線": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"太白菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"太陽餅": {
+"cls": "食",
+"parent": "甜點",
+"rel": "/r/IsA"
+},
+"失憶": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"失戀": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"夾子": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"奇異果": {
+"cls": "食",
+"parent": "水果",
+"rel": "/r/IsA"
+},
+"奢華": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"女人": {
+"cls": "食",
+"parent": "主菜",
+"rel": "/r/IsA"
+},
+"女性": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"女朋友": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"女王頭": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"女生": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"好人": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"好色": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"妙鼻貼": {
+"cls": "具",
+"parent": "用品",
+"rel": "/r/IsA"
+},
+"孔子廟": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"孔雀魚": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"字典": {
+"cls": "具",
+"parent": "器具",
+"rel": "/r/IsA"
+},
+"孤單": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"學校": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"宅宅": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"宅男": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"守財奴": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"宜德": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"宜蘭": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"害羞": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"家具": {
+"cls": "具",
+"parent": "用品",
+"rel": "/r/IsA"
+},
+"家樂福": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"寂寞": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"富士山": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"寵物": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"寵物店": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"寶貝": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"小丑魚": {
+"cls": "兽",
+"parent": "魚",
+"rel": "/r/IsA"
+},
+"小兔子": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"小南門": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"小孩": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"小巨蛋": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"小強": {
+"cls": "兽",
+"parent": "寵物",
+"rel": "/r/IsA"
+},
+"小熊": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"小狗": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"小老鼠": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"小貓": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"小雁塔": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"小鳥": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"屋頂": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"山獅": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"山苦瓜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"山蘇": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"川七": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"工具": {
+"cls": "具",
+"parent": "器具",
+"rel": "/r/IsA"
+},
+"工園": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"巨蛋": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"帥哥": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"平房": {
+"cls": "地",
+"parent": "建築",
+"rel": "/r/IsA"
+},
+"幸運": {
+"cls": "植",
+"parent": "花",
+"rel": "/r/IsA"
+},
+"幼芽": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"床鋪": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"床頭櫃": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"店家": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"座墊": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"座標": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"廁所": {
+"cls": "地",
+"parent": "建築",
+"rel": "/r/IsA"
+},
+"廟宇": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"廣告": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"建築": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"建築物": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"彩虹橋": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"彰化": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"徐至琦": {
+"cls": "兽",
+"parent": "生物",
+"rel": "/r/IsA"
+},
+"微波爐": {
+"cls": "具",
+"parent": "電器",
+"rel": "/r/IsA"
+},
+"微生物": {
+"cls": "兽",
+"parent": "生物",
+"rel": "/r/IsA"
+},
+"心病": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"心痛": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"心絲蟲": {
+"cls": "兽",
+"parent": "生物",
+"rel": "/r/IsA"
+},
+"心臟病": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"快樂": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"怒氣": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"思念": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"急救箱": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"怪獸": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"恐龍": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"惡魔": {
+"cls": "兽",
+"parent": "生物",
+"rel": "/r/IsA"
+},
+"想你": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"想念": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"愛情": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"愛河": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"愛滋": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"感冒": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"感覺": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"慢性病": {
+"cls": "病",
+"parent": "疾病",
+"rel": "/r/IsA"
+},
+"憂鬱": {
+"cls": "病",
+"parent": "疾病",
+"rel": "/r/IsA"
+},
+"憂鬱症": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"懶惰": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"戀愛": {
+"cls": "病",
+"parent": "疾病",
+"rel": "/r/IsA"
+},
+"戰車": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"戰鬥力": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"房子": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"手槍": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"手機": {
+"cls": "具",
+"parent": "器具",
+"rel": "/r/IsA"
+},
+"扳手": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"技能": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"折凳": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"折鄧": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"抽煙": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"抽菸": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"拉肚子": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"拖鞋": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"招牌": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"拳頭": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"指示牌": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"按摩棒": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"捷運": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"捷運站": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"掃把": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"摩天倫": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"摩天樓": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"摩天輪": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"摩托車": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"擔子": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"擦子": {
+"cls": "具",
+"parent": "文具",
+"rel": "/r/IsA"
+},
+"收音機": {
+"cls": "具",
+"parent": "電器",
+"rel": "/r/IsA"
+},
+"政大": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"政太": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"政治": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"故宮": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"敗血症": {
+"cls": "病",
+"parent": "疾病",
+"rel": "/r/IsA"
+},
+"教堂": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"教授": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"教會": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"文具": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"斑馬": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"斧頭": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"斬魄刀": {
+"cls": "兵",
+"parent": "刀",
+"rel": "/r/IsA"
+},
+"新天地": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"新竹": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"方尖碑": {
+"cls": "地",
+"parent": "地標",
+"rel": "/r/IsA"
+},
+"旗魚": {
+"cls": "兽",
+"parent": "魚",
+"rel": "/r/IsA"
+},
+"日曆": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"明星": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"時尚": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"時鐘": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"智障": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"暴龍": {
+"cls": "兽",
+"parent": "生物",
+"rel": "/r/IsA"
+},
+"書本": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"書架": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"書桌": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"書櫃": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"朋友": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"木桌": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"木棉花": {
+"cls": "植",
+"parent": "花",
+"rel": "/r/IsA"
+},
+"杉木": {
+"cls": "植",
+"parent": "樹",
+"rel": "/r/IsA"
+},
+"杜正勝": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"杯子": {
+"cls": "具",
+"parent": "器具",
+"rel": "/r/IsA"
+},
+"松茸": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"松鼠": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"果菜": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"核彈": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"桌仔": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"桌椅": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"梯子": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"梳妝台": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"梳子": {
+"cls": "具",
+"parent": "器具",
+"rel": "/r/IsA"
+},
+"棍子": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"椅子": {
+"cls": "具",
+"parent": "器具",
+"rel": "/r/IsA"
+},
+"楓葉鼠": {
+"cls": "兽",
+"parent": "寵物",
+"rel": "/r/IsA"
+},
+"榔頭": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"榕樹": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"機車": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"橡皮擦": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"檯燈": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"櫃子": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"櫻花": {
+"cls": "植",
+"parent": "花",
+"rel": "/r/IsA"
+},
+"正妹": {
+"cls": "兽",
+"parent": "生物",
+"rel": "/r/IsA"
+},
+"武功": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"武士刀": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"殭屍": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"殺發": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"殺豬刀": {
+"cls": "兵",
+"parent": "刀",
+"rel": "/r/IsA"
+},
+"比目魚": {
+"cls": "兽",
+"parent": "魚",
+"rel": "/r/IsA"
+},
+"氣管炎": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"水仙花": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"水桶": {
+"cls": "具",
+"parent": "器具",
+"rel": "/r/IsA"
+},
+"水母": {
+"cls": "兽",
+"parent": "生物",
+"rel": "/r/IsA"
+},
+"水球": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"水管": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"水耕菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"水芹菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"水蓮菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"汽車": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"沐浴乳": {
+"cls": "具",
+"parent": "用品",
+"rel": "/r/IsA"
+},
+"沙丁魚": {
+"cls": "兽",
+"parent": "魚",
+"rel": "/r/IsA"
+},
+"沙發": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"沙花": {
+"cls": "植",
+"parent": "花",
+"rel": "/r/IsA"
+},
+"河豚": {
+"cls": "兽",
+"parent": "魚",
+"rel": "/r/IsA"
+},
+"油壓剪": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"油脂": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"油菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"油麥菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"波斯菊": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"洋香菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"洗衣機": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"洗衣精": {
+"cls": "具",
+"parent": "用品",
+"rel": "/r/IsA"
+},
+"洗面乳": {
+"cls": "具",
+"parent": "用品",
+"rel": "/r/IsA"
+},
+"洗髮精": {
+"cls": "具",
+"parent": "用品",
+"rel": "/r/IsA"
+},
+"派大星": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"海綿": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"海芋": {
+"cls": "植",
+"parent": "花",
+"rel": "/r/IsA"
+},
+"海草": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"海豚": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"淚水": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"湯匙": {
+"cls": "具",
+"parent": "器具",
+"rel": "/r/IsA"
+},
+"滑鼠": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"火箭筒": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"烏鴉": {
+"cls": "兽",
+"parent": "鳥",
+"rel": "/r/IsA"
+},
+"烏龜": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"烤箱": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"無尾熊": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"無知": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"熊貓": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"燕子": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"牙刷": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"牙痛": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"牙籤": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"牙膏": {
+"cls": "具",
+"parent": "用品",
+"rel": "/r/IsA"
+},
+"牡丹": {
+"cls": "植",
+"parent": "花",
+"rel": "/r/IsA"
+},
+"牡丹花": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"牽牛花": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"狂犬病": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"狐狸": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"狐狸精": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"狗狗": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"猩猩": {
+"cls": "兽",
+"parent": "哺乳動物",
+"rel": "/r/IsA"
+},
+"猴子": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"獅子": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"獵豹": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"玄鳳": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"玫瑰": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"玫瑰花": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"珊瑚": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"珊瑚礁": {
+"cls": "兽",
+"parent": "生物",
+"rel": "/r/IsA"
+},
+"班比": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"瓠瓜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"瓢蟲": {
+"cls": "兽",
+"parent": "昆蟲",
+"rel": "/r/IsA"
+},
+"甘藍": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"甜菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"用具": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"甲蟲": {
+"cls": "兽",
+"parent": "昆蟲",
+"rel": "/r/IsA"
+},
+"男人": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"男友": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"男朋友": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"男生": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"番薯葉": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"病態": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"痔瘡": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"癌症": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"癡呆": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"發燒": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"白杏菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"白痴": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"白花菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"白蘿葡": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"白蘿蔔": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"白鯧": {
+"cls": "兽",
+"parent": "魚",
+"rel": "/r/IsA"
+},
+"百合花": {
+"cls": "植",
+"parent": "花",
+"rel": "/r/IsA"
+},
+"皇宮菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"皮卡丘": {
+"cls": "兽",
+"parent": "寵物",
+"rel": "/r/IsA"
+},
+"皮椅": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"盆栽": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"盤子": {
+"cls": "具",
+"parent": "器具",
+"rel": "/r/IsA"
+},
+"相思": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"相機": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"眼睛": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"眼鏡": {
+"cls": "具",
+"parent": "器具",
+"rel": "/r/IsA"
+},
+"知識": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"破傷風": {
+"cls": "病",
+"parent": "疾病",
+"rel": "/r/IsA"
+},
+"神經病": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"秋刀魚": {
+"cls": "兽",
+"parent": "魚",
+"rel": "/r/IsA"
+},
+"秋葵": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"種馬": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"稻草": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"空心蔡": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"窮困": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"立可白": {
+"cls": "具",
+"parent": "文具",
+"rel": "/r/IsA"
+},
+"竹子": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"笨牛": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"笨蛋": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"笳子": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"筆記本": {
+"cls": "具",
+"parent": "文具",
+"rel": "/r/IsA"
+},
+"筆電": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"筊白筍": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"筍子": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"筷子": {
+"cls": "具",
+"parent": "器具",
+"rel": "/r/IsA"
+},
+"簽字筆": {
+"cls": "具",
+"parent": "文具",
+"rel": "/r/IsA"
+},
+"米老鼠": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"粉筆": {
+"cls": "具",
+"parent": "文具",
+"rel": "/r/IsA"
+},
+"粉餅": {
+"cls": "具",
+"parent": "用品",
+"rel": "/r/IsA"
+},
+"精神病": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"紅玫瑰": {
+"cls": "植",
+"parent": "花",
+"rel": "/r/IsA"
+},
+"紅筆": {
+"cls": "具",
+"parent": "文具",
+"rel": "/r/IsA"
+},
+"紅蘿菠": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"紅貴賓": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"細胞": {
+"cls": "兽",
+"parent": "生物",
+"rel": "/r/IsA"
+},
+"細菌": {
+"cls": "兽",
+"parent": "生物",
+"rel": "/r/IsA"
+},
+"結巴": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"結膜炎": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"絲瓜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"網站": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"網路": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"綿羊": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"繡球": {
+"cls": "具",
+"parent": "器具",
+"rel": "/r/IsA"
+},
+"繩子": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"罌粟": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"羅莉": {
+"cls": "兽",
+"parent": "生物",
+"rel": "/r/IsA"
+},
+"羅蔔": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"羊咩咩": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"美人魚": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"美女": {
+"cls": "兽",
+"parent": "生物",
+"rel": "/r/IsA"
+},
+"美工刀": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"美貌": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"老人": {
+"cls": "兽",
+"parent": "寵物",
+"rel": "/r/IsA"
+},
+"老虎": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"老虎鉗": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"老闆": {
+"cls": "兽",
+"parent": "生物",
+"rel": "/r/IsA"
+},
+"老鷹": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"肥胖": {
+"cls": "病",
+"parent": "疾病",
+"rel": "/r/IsA"
+},
+"胃痛": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"胡蘿菠": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"腐女": {
+"cls": "兽",
+"parent": "生物",
+"rel": "/r/IsA"
+},
+"腦殘": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"腫瘤": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"腳踏車": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"腸胃炎": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"膠水": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"自動筆": {
+"cls": "具",
+"parent": "文具",
+"rel": "/r/IsA"
+},
+"自卑": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"芥菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"芥藍": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"芥蘭": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"芥蘭菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"花朵": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"花爺蔡": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"花痴": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"花菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"苦花": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"茶几": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"茶壺": {
+"cls": "具",
+"parent": "器具",
+"rel": "/r/IsA"
+},
+"茶杯": {
+"cls": "具",
+"parent": "器具",
+"rel": "/r/IsA"
+},
+"茶葉": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"茼蒿": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"莧菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"菊花": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"菜頭": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"菜鳥不": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"蒹葭": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"蒼蠅": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"蕨類": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"藍筆": {
+"cls": "具",
+"parent": "文具",
+"rel": "/r/IsA"
+},
+"藥草": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"蘿莉": {
+"cls": "兽",
+"parent": "寵物",
+"rel": "/r/IsA"
+},
+"蘿菠": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"虱目魚": {
+"cls": "兽",
+"parent": "魚",
+"rel": "/r/IsA"
+},
+"蚊子": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"蚱蜢": {
+"cls": "兽",
+"parent": "昆蟲",
+"rel": "/r/IsA"
+},
+"蛀牙": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"蜂蜜": {
+"cls": "兽",
+"parent": "昆蟲",
+"rel": "/r/IsA"
+},
+"蜘蛛": {
+"cls": "兽",
+"parent": "昆蟲",
+"rel": "/r/IsA"
+},
+"蜜蜂": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"蜥蜴": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"蜻蜓": {
+"cls": "兽",
+"parent": "昆蟲",
+"rel": "/r/IsA"
+},
+"蝗蟲": {
+"cls": "兽",
+"parent": "昆蟲",
+"rel": "/r/IsA"
+},
+"蝴蝶": {
+"cls": "兽",
+"parent": "昆蟲",
+"rel": "/r/IsA"
+},
+"蝸牛": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"螞蟻": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"螢幕": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"螳螂": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"蟋蟀": {
+"cls": "兽",
+"parent": "昆蟲",
+"rel": "/r/IsA"
+},
+"蟑螂": {
+"cls": "兽",
+"parent": "昆蟲",
+"rel": "/r/IsA"
+},
+"蟯蟲": {
+"cls": "兽",
+"parent": "生物",
+"rel": "/r/IsA"
+},
+"蠢女人": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"蠶寶寶": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"衣櫃": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"衣櫥": {
+"cls": "具",
+"parent": "家具",
+"rel": "/r/IsA"
+},
+"袋子": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"西洋芹": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"計程車": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"計算機": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"認真": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"語言": {
+"cls": "具",
+"parent": "工具",
+"rel": "/r/IsA"
+},
+"調音器": {
+"cls": "具",
+"parent": "器具",
+"rel": "/r/IsA"
+},
+"變態": {
+"cls": "病",
+"parent": "疾病",
+"rel": "/r/IsA"
+},
+"豆牙菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"豆芽菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"貓咪": {
+"cls": "兽",
+"parent": "動物",
+"rel": "/r/IsA"
+},
+"過敏": {
+"cls": "病",
+"parent": "疾病",
+"rel": "/r/IsA"
+},
+"酒癮": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"長針眼": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"阿兩": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"雙節棍": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"雞毛菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"雪白菇": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"霸王槍": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"青光眼": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"青江菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"青花菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"韭菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"頭痛": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"風信子": {
+"cls": "植",
+"parent": "花",
+"rel": "/r/IsA"
+},
+"飛彈": {
+"cls": "兵",
+"parent": "武器",
+"rel": "/r/IsA"
+},
+"食物": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"香港腳": {
+"cls": "病",
+"parent": "疾病",
+"rel": "/r/IsA"
+},
+"高血壓": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"高醫": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"鬱金香": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"鮮花": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+},
+"黃玫瑰": {
+"cls": "植",
+"parent": "花",
+"rel": "/r/IsA"
+},
+"鼻塞": {
+"cls": "病",
+"parent": "病",
+"rel": "/r/IsA"
+},
+"龍鬚菜": {
+"cls": "植",
+"parent": "蔬菜",
+"rel": "/r/IsA"
+},
+"龜殼花": {
+"cls": "植",
+"parent": "植物",
+"rel": "/r/IsA"
+}
+}
